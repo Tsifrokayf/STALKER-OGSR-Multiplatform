@@ -31,6 +31,35 @@
 #ifdef __SWITCH__
 #include "xr_platform_nx_compat.h" // newlib gaps: ctype macros (_P/_X/_N...), gettid, thread names
 #endif
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#include <mach-o/dyld.h>
+#include <mach/mach.h>
+#include <sys/sysctl.h>
+#include <pthread.h>
+// <sys/sysctl.h> pulls in <sys/param.h> which defines BSD macros colliding with xrCore names.
+#undef ALIGN
+#undef roundup
+#undef rounddown
+#undef howmany
+#undef powerof2
+#undef MIN
+#undef MAX
+#if TARGET_OS_IPHONE
+#define XR_PLATFORM_IOS 1
+#else
+#define XR_PLATFORM_MACOS 1
+#endif
+inline pid_t gettid()
+{
+    uint64_t tid = 0;
+    pthread_threadid_np(nullptr, &tid);
+    return (pid_t)tid;
+}
+#endif
+#if defined(__ANDROID__) || defined(XR_PLATFORM_IOS)
+#define XR_PLATFORM_MOBILE 1
+#endif
 #include <mutex>
 #include <unordered_map>
 #include <cerrno>
@@ -556,12 +585,10 @@ inline BOOL GetDiskFreeSpaceEx(const char* path, ULARGE_INTEGER*, ULARGE_INTEGER
 // дебаггер) -- Linux-specific аналог WinAPI IsDebuggerPresent().
 inline BOOL IsDebuggerPresent()
 {
-#ifdef __SWITCH__
-    // Horizon has no /proc: the fopen below only failed -- after a round trip to the
-    // SD card's filesystem service, once per log line (AddOne asks every time). v202
-    // stack samples: up to 6% of the main thread's load time in that fopen.
+#if defined(__SWITCH__) || defined(__APPLE__)
+    // Horizon and Darwin have no /proc: avoid failing fopen() on every log line.
     return FALSE;
-#endif
+#else
     FILE* f = fopen("/proc/self/status", "r");
     if (!f) return FALSE;
     char line[256];
@@ -576,6 +603,7 @@ inline BOOL IsDebuggerPresent()
     }
     fclose(f);
     return traced;
+#endif
 }
 
 // CONTEXT/PCONTEXT (register snapshot for a stack walk from a saved context,
@@ -817,6 +845,15 @@ struct PROCESS_MEMORY_COUNTERS
 };
 inline BOOL GetProcessMemoryInfo(HANDLE, PROCESS_MEMORY_COUNTERS* pc, DWORD)
 {
+#ifdef __APPLE__
+    mach_task_basic_info_data_t info{};
+    mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
+    if (task_info(mach_task_self(), MACH_TASK_BASIC_INFO, reinterpret_cast<task_info_t>(&info), &count) != KERN_SUCCESS)
+        return FALSE;
+    pc->WorkingSetSize = static_cast<size_t>(info.resident_size);
+    pc->PagefileUsage = static_cast<size_t>(info.virtual_size);
+    return TRUE;
+#else
     FILE* f = fopen("/proc/self/status", "r");
     if (!f) return FALSE;
     char line[256];
@@ -830,6 +867,7 @@ inline BOOL GetProcessMemoryInfo(HANDLE, PROCESS_MEMORY_COUNTERS* pc, DWORD)
     pc->WorkingSetSize = (size_t)vmrss_kb * 1024;
     pc->PagefileUsage = (size_t)vmsize_kb * 1024;
     return TRUE;
+#endif
 }
 
 // MEMORYSTATUSEX/GlobalMemoryStatusEx -- Stats.cpp's debug overlay. Windows'
@@ -852,6 +890,31 @@ struct MEMORYSTATUSEX
 };
 inline BOOL GlobalMemoryStatusEx(MEMORYSTATUSEX* ms)
 {
+#ifdef __APPLE__
+    uint64_t totalMem = 0;
+    size_t len = sizeof(totalMem);
+    if (sysctlbyname("hw.memsize", &totalMem, &len, nullptr, 0) != 0)
+        return FALSE;
+    vm_size_t pageSize = 4096;
+    host_page_size(mach_host_self(), &pageSize);
+    vm_statistics64_data_t vmStat{};
+    mach_msg_type_number_t count = HOST_VM_INFO64_COUNT;
+    uint64_t availMem = totalMem / 2;
+    if (host_statistics64(mach_host_self(), HOST_VM_INFO64, reinterpret_cast<host_info64_t>(&vmStat), &count) == KERN_SUCCESS)
+    {
+        availMem = (static_cast<uint64_t>(vmStat.free_count) + static_cast<uint64_t>(vmStat.inactive_count)) * static_cast<uint64_t>(pageSize);
+        if (availMem > totalMem) availMem = totalMem;
+    }
+    ms->ullTotalPhys = totalMem;
+    ms->ullAvailPhys = availMem;
+    ms->ullTotalPageFile = totalMem;
+    ms->ullAvailPageFile = availMem;
+    ms->ullTotalVirtual = totalMem;
+    ms->ullAvailVirtual = availMem;
+    ms->ullAvailExtendedVirtual = 0;
+    ms->dwMemoryLoad = totalMem ? (DWORD)(((totalMem - availMem) * 100ull) / totalMem) : 0;
+    return TRUE;
+#else
     FILE* f = fopen("/proc/meminfo", "r");
     if (!f) return FALSE;
     char line[256];
@@ -873,6 +936,7 @@ inline BOOL GlobalMemoryStatusEx(MEMORYSTATUSEX* ms)
     ms->ullAvailExtendedVirtual = 0;
     ms->dwMemoryLoad = mem_total_kb ? (DWORD)(100ull - (mem_avail_kb * 100ull / mem_total_kb)) : 0;
     return TRUE;
+#endif
 }
 
 // tid!=0: the same TID_TO_CLOCKID construction glibc's own pthread_getcpuclockid
@@ -890,9 +954,14 @@ inline BOOL QueryThreadCycleTime(HANDLE h, ULONG64* out)
     if (!xr_is_thread_handle(h)) return FALSE;
     const long tid = xr_thread_handle_tid(h);
     struct timespec ts{};
+#ifdef __APPLE__
+    if (tid != 0) return FALSE; // Darwin does not support Linux's (~tid << 3) | 2 clockid
+    const int rc = clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
+#else
     const int rc = (tid == 0)
         ? clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts)
         : clock_gettime((clockid_t)((~(clockid_t)tid << 3) | 2 /*CPUCLOCK_SCHED*/), &ts);
+#endif
     if (rc != 0) return FALSE;
     // "Cycles" on this platform ARE nanoseconds -- see cycles_per_ms() in
     // cpu_budget.cpp, which returns the exact 1e6 ns/ms instead of a TSC
@@ -1188,8 +1257,8 @@ inline int xr_unlink_posix(const char* p) { return unlink(xr_ppath(p)); }
 // are glibc's own 64-bit-explicit names for the same operation (used
 // instead of plain fseeko/ftello so this doesn't depend on _FILE_OFFSET_BITS
 // being set the same way project-wide).
-#ifdef __SWITCH__
-#define _fseeki64 fseeko // newlib (LP64): off_t is already 64-bit, and it has no *o64 names
+#if defined(__SWITCH__) || defined(__APPLE__)
+#define _fseeki64 fseeko // newlib/Darwin (LP64): off_t is already 64-bit, no *o64 names
 #define _ftelli64 ftello
 #else
 #define _fseeki64 fseeko64
@@ -1238,10 +1307,21 @@ inline char* GetCommandLine() { return xr_posix_command_line(); }
 
 inline DWORD GetModuleFileName(void* /*hModule*/, char* buf, DWORD size)
 {
+#ifdef __APPLE__
+    if (!buf || size == 0) return 0;
+    uint32_t sz = static_cast<uint32_t>(size);
+    if (_NSGetExecutablePath(buf, &sz) != 0)
+    {
+        buf[0] = 0;
+        return 0;
+    }
+    return (DWORD)strlen(buf);
+#else
     const ssize_t n = readlink("/proc/self/exe", buf, size ? size - 1 : 0);
     if (n <= 0) { if (size) buf[0] = 0; return 0; }
     buf[n] = 0;
     return (DWORD)n;
+#endif
 }
 
 inline DWORD GetUserName(char* buf, DWORD* size)
@@ -1492,14 +1572,26 @@ inline int GetLocaleInfoA(LCID, LCTYPE type, char* out, int cap)
 
 // ShellExecuteA(…, "open", url, …) (shellapi.h) -- the start screen's web links. xdg-open is the
 // desktop-neutral "open with the default handler"; spawned detached, no shell in between.
+#ifndef XR_PLATFORM_IOS
 #include <spawn.h>
 extern char** environ;
+#endif
 inline HINSTANCE ShellExecuteA(HWND, const char*, const char* file, const char*, const char*, int)
 {
+#ifdef XR_PLATFORM_IOS
+    (void)file;
+    return reinterpret_cast<HINSTANCE>(2);
+#else
     if (!file || !*file) return reinterpret_cast<HINSTANCE>(2); // ERROR_FILE_NOT_FOUND (<= 32 = failure)
     pid_t pid;
-    char* argv[] = {const_cast<char*>("xdg-open"), const_cast<char*>(file), nullptr};
-    return reinterpret_cast<HINSTANCE>(posix_spawnp(&pid, "xdg-open", nullptr, nullptr, argv, environ) == 0 ? 33 : 2);
+#ifdef __APPLE__
+    const char* opener = "open";
+#else
+    const char* opener = "xdg-open";
+#endif
+    char* argv[] = {const_cast<char*>(opener), const_cast<char*>(file), nullptr};
+    return reinterpret_cast<HINSTANCE>(posix_spawnp(&pid, opener, nullptr, nullptr, argv, environ) == 0 ? 33 : 2);
+#endif
 }
 
 // More MSVC CRT names used by xrGame/COMMON_AI directly.

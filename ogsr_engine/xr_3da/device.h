@@ -175,7 +175,7 @@ public:
     u32 dwPrecacheTotal;
     float fWidth_2, fHeight_2;
     void OnWM_Activate(WPARAM wParam, LPARAM lParam);
-#ifdef __ANDROID__
+#ifdef XR_PLATFORM_MOBILE
     void OnAndroidBackground();
     void OnAndroidForeground();
     void OnAndroidResize(u32 w, u32 h);

@@ -94,6 +94,8 @@ void capture_thread_name(char* out, size_t cap)
     WideCharToMultiByte(CP_ACP, 0, wide, -1, out, (int)cap, nullptr, nullptr);
     out[cap - 1] = 0;
     LocalFree(wide);
+#elif defined(__APPLE__)
+    pthread_getname_np(pthread_self(), out, cap);
 #else
     // Same /proc/self/task/<tid>/comm approach as cpu_budget.cpp's
     // thread_name() -- set by the kernel for every thread, no cooperation

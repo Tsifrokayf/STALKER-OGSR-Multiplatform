@@ -266,7 +266,13 @@ static void set_thread_name(HANDLE ThreadHandle, const char* threadName)
     char buf[16];
     strncpy(buf, threadName, sizeof(buf) - 1);
     buf[sizeof(buf) - 1] = 0;
+#ifdef __APPLE__
+    // Darwin pthread_setname_np only takes 1 arg and operates on the calling thread.
+    if (pthread_equal(target, pthread_self()))
+        pthread_setname_np(buf);
+#else
     pthread_setname_np(target, buf);
+#endif
 #endif
 }
 

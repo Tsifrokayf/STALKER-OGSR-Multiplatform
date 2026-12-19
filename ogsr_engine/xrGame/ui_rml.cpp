@@ -1191,7 +1191,7 @@ float ui_scale()
 {
     if (g_ui_scale > 0.f)
         return g_ui_scale;
-#if defined(__ANDROID__)
+#if defined(XR_PLATFORM_MOBILE)
     return 1.25f;
 #elif defined(__SWITCH__)
     return Device.dwHeight <= 720 ? 1.2f : 1.f; // handheld; docked it is a TV
@@ -1205,7 +1205,7 @@ float text_scale() { return s_space == UIRmlInternal::Space::InGame ? 1.f : ui_s
 // within 1.25..2. The full-screen screens keep ui_scale's text.
 float hud_scale()
 {
-#if defined(__ANDROID__)
+#if defined(XR_PLATFORM_MOBILE)
     if (g_ui_scale <= 0.f && g_display_dpi > 0.f)
         return std::clamp(g_display_dpi / 300.f, 1.25f, 2.f);
 #endif

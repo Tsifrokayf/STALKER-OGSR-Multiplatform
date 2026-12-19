@@ -26,11 +26,18 @@ CVulkanSPIRVLoader::CVulkanSPIRVLoader()
     // Game root = ApplicationPath + ".."
     m_BasePath = Core.ApplicationPath;
     m_BasePath += "..\\gamedata\\shaders\\";
-#if defined(__SWITCH__) || defined(__ANDROID__)
-    // No bin directory on Horizon: the NRO sits next to fsgame.ltx and gamedata, and cwd is that folder.
-    // The Windows-style "..\gamedata\shaders\" resolved to sdmc:/switch/gamedata and every .spv failed to open.
-    // Android: the "exe" is /system/bin/app_process; x_ray.cpp chdirs into the app's files folder.
+#if defined(__SWITCH__) || defined(XR_PLATFORM_MOBILE)
+    // No bin directory on Horizon/Android/iOS: cwd is the game data root.
     m_BasePath = "gamedata/shaders/";
+#elif !defined(_WIN32)
+    // macOS / Linux: prefer gamedata/shaders/ in cwd (standalone launcher / .app),
+    // falling back to ../gamedata/shaders/ next to the binary or macOS .app Resources.
+    if (access("gamedata/shaders", F_OK) == 0)
+        m_BasePath = "gamedata/shaders/";
+    else if (access("../Resources/overlay/gamedata/shaders", F_OK) == 0)
+        m_BasePath = "../Resources/overlay/gamedata/shaders/";
+    else
+        m_BasePath = xr_string(Core.ApplicationPath) + "../gamedata/shaders/";
 #endif
 }
 

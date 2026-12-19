@@ -7,10 +7,11 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/CMakeSources.cmake)
 # same call as OpenAL in xrSound: on Windows they come from the LunarG SDK, which isn't a
 # thing on Linux. The renderer calls vk* entry points directly (no volk / VK_NO_PROTOTYPES),
 # so it links the loader.
-find_package(Vulkan REQUIRED)
-# Window system on Linux = SDL2 (HWND is SDL_Window*, see vk_core.cpp VK_CreatePlatformSurface).
-# Arch ships SDL2 as `sdl2-compat` (SDL2 API on top of SDL3); the includes are <SDL2/SDL.h>.
-if(NOT OGSR_SWITCH AND NOT ANDROID) # Android: SDL2::SDL2 is built from source (top-level CMakeLists.txt)
+if(NOT IOS) # iOS: Vulkan::Vulkan (MoltenVK static) is defined in top-level CMakeLists.txt
+    find_package(Vulkan REQUIRED)
+endif()
+# Window system off Windows = SDL2 (HWND is SDL_Window*, see vk_core.cpp VK_CreatePlatformSurface).
+if(NOT OGSR_SWITCH AND NOT ANDROID AND NOT IOS) # Android/iOS: SDL2::SDL2 is built from source (top-level CMakeLists.txt)
     find_package(SDL2 REQUIRED)
 endif()
 

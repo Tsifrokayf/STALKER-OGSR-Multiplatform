@@ -32,17 +32,39 @@ if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
     set(LJ_TARGET_ARCH -DLJ_ARCH_HASFPU=1 -DLJ_ABI_SOFTFP=0 -DLJ_ARCH_ENDIAN=LUAJIT_LE -DLUAJIT_TARGET=LUAJIT_ARCH_ARM64)
 endif()
 
-# Horizon (Switch homebrew): interpreter only. Measured 18-09: LuaJIT's JIT bought +0.6% frame time on
-# this engine's scripts (pairs()/closures don't compile, luabind calls cost 110ns), and running a JIT
-# needs RW/RX dual mappings + a +-128MB branch range that libnx does not give us. The interpreter is
-# static assembly, so no executable memory is needed at all.
-#  - DISABLE_FFI: nothing in the engine or scripts requires "ffi"; also drops lj_ccallback (exec memory).
-#  - USE_SYSMALLOC: newlib has no mmap, lj_alloc.c would refuse to build (legal only because GC64).
-# The DynASM flags and buildvm's view of the target must agree with the library build below.
+# Apple (macOS / iOS): Mach-O assembly format (-m machasm), interpreter mode by default
+# (iOS forbids W^X JIT; macOS Hardened Runtime / Apple Silicon avoids MAP_JIT issues, and
+# measured JIT gain on OGSR scripts is ~0.6%).
+if(APPLE)
+    list(APPEND LJ_TARGET_ARCH -DLUAJIT_OS=LUAJIT_OS_OSX)
+    set(_ogsr_no_jit_default ON)
+else()
+    set(_ogsr_no_jit_default OFF)
+endif()
+option(OGSR_DISABLE_LUAJIT_JIT "Build LuaJIT in interpreter-only mode (no JIT/FFI)" ${_ogsr_no_jit_default})
+
 if(OGSR_SWITCH)
     set(LJ_DASM_FLAGS -D ENDIAN_LE -D P64 -D DUALNUM -D FPU -D HFABI)
     list(APPEND LJ_TARGET_ARCH -DLUAJIT_DISABLE_JIT -DLUAJIT_DISABLE_FFI -DLUAJIT_USE_SYSMALLOC
         -DLUAJIT_SECURITY_PRNG=0) # lj_prng.c has no entropy source for Horizon; a time-seeded PRNG is fine for a game
+elseif(IOS OR OGSR_DISABLE_LUAJIT_JIT)
+    list(REMOVE_ITEM LJ_DASM_FLAGS JIT FFI)
+    # Remove orphaned "-D" flags by reconstructing cleanly per arch
+    if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+        set(LJ_DASM_FLAGS -D ENDIAN_LE -D P64 -D DUALNUM -D FPU -D HFABI)
+    else()
+        set(LJ_DASM_FLAGS -D P64 -D FPU -D HFABI)
+    endif()
+    list(APPEND LJ_TARGET_ARCH -DLUAJIT_DISABLE_JIT -DLUAJIT_DISABLE_FFI)
+    if(IOS)
+        list(APPEND LJ_TARGET_ARCH -DTARGET_OS_IPHONE=1 -DLUAJIT_USE_SYSMALLOC)
+    endif()
+endif()
+
+if(APPLE)
+    set(LJ_BUILDVM_MODE machasm)
+else()
+    set(LJ_BUILDVM_MODE elfasm)
 endif()
 
 set(LJ_SRC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -103,6 +125,7 @@ else()
         ${LJ_BUILDVM_ARCH_H}
     )
     target_include_directories(lj_buildvm PRIVATE ${LJ_SRC} ${LJ_GEN}/host)
+    target_compile_definitions(lj_buildvm PRIVATE ${LJ_TARGET_ARCH})
     set(LJ_BUILDVM_EXE $<TARGET_FILE:lj_buildvm>)
     set(LJ_BUILDVM_TARGET lj_buildvm)
 endif()
@@ -117,10 +140,10 @@ set(LJ_LIBDEF_C
 
 set(LJ_VM_S ${LJ_GEN}/lj_vm.s)
 add_custom_command(OUTPUT ${LJ_VM_S}
-    COMMAND ${LJ_BUILDVM_EXE} -m elfasm -o ${LJ_VM_S}
+    COMMAND ${LJ_BUILDVM_EXE} -m ${LJ_BUILDVM_MODE} -o ${LJ_VM_S}
     WORKING_DIRECTORY ${LJ_SRC}
     DEPENDS ${LJ_BUILDVM_TARGET}
-    COMMENT "LuaJIT: buildvm -m elfasm -> lj_vm.s")
+    COMMENT "LuaJIT: buildvm -m ${LJ_BUILDVM_MODE} -> lj_vm.s")
 
 set(LJ_BCDEF_H ${LJ_GEN}/lj_bcdef.h)
 add_custom_command(OUTPUT ${LJ_BCDEF_H}

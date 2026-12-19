@@ -7,7 +7,7 @@
 #ifdef XR_INPUT_PAD
 #include "nx/xr_nx_pad.h"     // the pad state: libnx HID on the Switch, android/xr_android_pad.cpp on Android
 #include "xr_platform_time.h" // xrPlatform::TickCount64
-#ifdef __ANDROID__
+#ifndef __SWITCH__
 extern "C" void xr_android_pad_finger_down(uint32_t id, float x01, float y01);
 #endif
 #endif
@@ -133,8 +133,8 @@ CInput::CInput(bool bExclusive, int deviceForInit)
     // доступен всегда. Точная настройка (глушить SDL_TEXTINPUT вне текстовых
     // полей, IME candidate window и т.п.) -- часть проводки IR_OnTextInput
     // через слои UI, см. platform-seam-step3-input-keys.
-#ifdef __ANDROID__
-    // No text field is focused at start: on a phone SDL_StartTextInput pops up the on-screen keyboard.
+#ifdef XR_PLATFORM_MOBILE
+    // No text field is focused at start: on mobile SDL_StartTextInput pops up the on-screen keyboard.
     SDL_StopTextInput();
     m_text_input_active = false;
 #else
@@ -338,11 +338,11 @@ void CInput::OnFrame(void)
                 cbStack.back()->IR_OnMouseWheel(ev.wheel.y);
             break;
         case SDL_FINGERDOWN:
-#ifdef __ANDROID__
+#ifndef __SWITCH__
             xr_android_pad_finger_down(uint32_t(ev.tfinger.fingerId), ev.tfinger.x, ev.tfinger.y);
 #endif
             break;
-#ifdef __ANDROID__
+#ifdef XR_PLATFORM_MOBILE
         case SDL_APP_WILLENTERBACKGROUND:
         case SDL_APP_DIDENTERBACKGROUND:
             Device.OnAndroidBackground();
@@ -372,7 +372,7 @@ void CInput::OnFrame(void)
         default: break;
         }
     }
-#ifdef __ANDROID__
+#ifdef XR_PLATFORM_MOBILE
     if (!Device.b_is_Active)
         return;
 #endif
@@ -413,8 +413,8 @@ bool CInput::get_dik_name(int dik, char* dest, int dest_sz) const
 
 void CInput::clip_cursor(bool clip)
 {
-#if defined(__SWITCH__) || defined(__ANDROID__)
-    (void)clip; // no desktop cursor to grab on Horizon / Android
+#if defined(__SWITCH__) || defined(XR_PLATFORM_MOBILE)
+    (void)clip; // no desktop cursor to grab on Horizon / Android / iOS
     return;
 #endif
     if (!pInput || !pInput->window())

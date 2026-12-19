@@ -101,7 +101,7 @@ extern ENGINE_API xr_list<fastdelegate::FastDelegate<bool()>> g_loading_events;
 #ifdef __SWITCH__
 extern "C" void xr_vk_wait_idle();
 #endif
-#ifdef __ANDROID__
+#ifdef XR_PLATFORM_MOBILE
 extern "C" void xr_vk_android_suspend();
 extern "C" void xr_vk_android_resume();
 extern "C" void xr_vk_android_resize(unsigned w, unsigned h);
@@ -565,7 +565,7 @@ static void nc_watchdog_start()
         {
             Sleep(kWatchdogPollMs);
 
-#ifdef __ANDROID__
+#ifdef XR_PLATFORM_MOBILE
             if (g_android_backgrounded.load(std::memory_order_acquire))
             {
                 stuckS = 0;
@@ -1898,9 +1898,8 @@ void CRenderDevice::OnWM_Activate(WPARAM wParam, LPARAM lParam)
     const BOOL fMinimized = (BOOL)HIWORD(wParam);
     const BOOL bWndActive = (fActive != WA_INACTIVE) && !fMinimized ? TRUE : FALSE;
 
-#ifdef __ANDROID__
-    // On Android, when the Activity is backgrounded/minimized the OS destroys ANativeWindow
-    // and suspends rendering regardless of rsAlwaysActive.
+#ifdef XR_PLATFORM_MOBILE
+    // On mobile (Android / iOS), backgrounding suspends rendering regardless of rsAlwaysActive.
     const BOOL isGameActive = bWndActive;
 #else
     const BOOL isGameActive = (!g_loading_events.empty() || (psDeviceFlags.is(rsAlwaysActive)) || bWndActive) ? TRUE : FALSE;
@@ -1926,7 +1925,7 @@ void CRenderDevice::OnWM_Activate(WPARAM wParam, LPARAM lParam)
     }
 }
 
-#ifdef __ANDROID__
+#ifdef XR_PLATFORM_MOBILE
 void CRenderDevice::OnAndroidBackground()
 {
     if (g_android_backgrounded.exchange(true, std::memory_order_acq_rel))

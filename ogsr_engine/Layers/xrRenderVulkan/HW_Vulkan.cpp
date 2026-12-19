@@ -360,6 +360,15 @@ bool CVulkanHW::CreateLogicalDevice()
         std::vector<VkExtensionProperties> availableExts(extCount);
         vkEnumerateDeviceExtensionProperties(m_PhysicalDevice, nullptr, &extCount, availableExts.data());
 
+        // MoltenVK (macOS / iOS) mandates enabling VK_KHR_portability_subset when advertised.
+        for (const auto& ext : availableExts) {
+            if (strcmp("VK_KHR_portability_subset", ext.extensionName) == 0) {
+                enabledExtensions.push_back("VK_KHR_portability_subset");
+                Msg("[Vulkan] Portability subset extension enabled: VK_KHR_portability_subset");
+                break;
+            }
+        }
+
         u32 ngxFound = 0;
         for (u32 i = 0; i < g_NgxDeviceExtensionCount; i++) {
             bool found = false;
@@ -1524,7 +1533,7 @@ bool CVulkanHW::RecreateSurfaceAndSwapchain(u32 hintW, u32 hintH)
     return true;
 }
 
-#ifdef __ANDROID__
+#ifdef XR_PLATFORM_MOBILE
 extern "C" void xr_vk_android_suspend()
 {
     VulkanHW.SuspendSurface();

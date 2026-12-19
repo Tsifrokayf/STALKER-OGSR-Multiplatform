@@ -1,4 +1,12 @@
-#pragma once
+#ifdef __APPLE__
+// macOS/iOS SDK headers (<pthread.h>, <sys/types.h>, etc.) include <_types.h>.
+// Forward to the system <_types.h>, and only expose OGSR's C++ typedefs when
+// explicitly requested by vector.h (XR_WANT_TYPES_H).
+#include_next <_types.h>
+#endif
+#if defined(__cplusplus) && (!defined(__APPLE__) || defined(XR_WANT_TYPES_H))
+#ifndef _OGSR_XR_TYPES_H_
+#define _OGSR_XR_TYPES_H_
 
 // Type defs
 using s8 = std::int8_t;
@@ -80,3 +88,6 @@ using wstring1024 = wchar_t[1024];
 using wstring2048 = wchar_t[2048];
 using wstring4096 = wchar_t[4096];
 using wstring_path = wchar_t[2 * max_path];
+
+#endif // _OGSR_XR_TYPES_H_
+#endif // __cplusplus && (!__APPLE__ || XR_WANT_TYPES_H)

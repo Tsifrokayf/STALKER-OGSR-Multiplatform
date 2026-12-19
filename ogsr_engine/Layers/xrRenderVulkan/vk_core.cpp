@@ -59,6 +59,16 @@ bool VK_CreateInstance(VkInstance* outInstance)
     VkInstanceCreateInfo createInfo = {};
     createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
     createInfo.pApplicationInfo = &appInfo;
+#ifdef __APPLE__
+#ifdef VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR
+    for (const char* e : VK_BaseInstanceExtensions()) {
+        if (strcmp(e, VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME) == 0) {
+            createInfo.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+            break;
+        }
+    }
+#endif
+#endif
     createInfo.enabledExtensionCount = u32(VK_BaseInstanceExtensions().size());
     createInfo.ppEnabledExtensionNames = VK_BaseInstanceExtensions().data();
 
@@ -277,21 +287,52 @@ bool VK_CreateInstance(VkInstance* outInstance)
 const std::vector<const char*>& VK_BaseInstanceExtensions()
 {
     static const std::vector<const char*> exts = [] {
-        std::vector<const char*> v(g_InstanceExtensions, g_InstanceExtensions + g_InstanceExtensionCount);
+        // Query available instance extensions so optional ones (debug_utils, portability) never break startup.
+        u32 availCount = 0;
+        vkEnumerateInstanceExtensionProperties(nullptr, &availCount, nullptr);
+        std::vector<VkExtensionProperties> avail(availCount);
+        if (availCount)
+            vkEnumerateInstanceExtensionProperties(nullptr, &availCount, avail.data());
+        auto hasExt = [&](const char* name) -> bool {
+            for (const auto& e : avail)
+                if (strcmp(e.extensionName, name) == 0)
+                    return true;
+            return false;
+        };
+
+        std::vector<const char*> v;
+        for (u32 i = 0; i < g_InstanceExtensionCount; ++i) {
+            const char* name = g_InstanceExtensions[i];
+            if (strcmp(name, VK_EXT_DEBUG_UTILS_EXTENSION_NAME) == 0 && availCount && !hasExt(name))
+                continue;
+            v.push_back(name);
+        }
+        auto addUnique = [&](const char* e) {
+            if (std::none_of(v.begin(), v.end(), [e](const char* x) { return strcmp(x, e) == 0; }))
+                v.push_back(e);
+        };
 #if !defined(_WIN32) && !defined(__SWITCH__)
-        // SDL knows which window system it runs on (X11 or Wayland) and so which
-        // *_surface extension the loader has to enable. The window argument is
-        // optional since SDL 2.0.8.
+        // SDL knows which window system it runs on (X11/Wayland/Cocoa/UIKit/Android) and so which
+        // *_surface extension the loader has to enable. The window argument is optional since SDL 2.0.8.
         unsigned int n = 0;
         if (SDL_Vulkan_GetInstanceExtensions(nullptr, &n, nullptr) && n) {
             std::vector<const char*> sdl(n);
             SDL_Vulkan_GetInstanceExtensions(nullptr, &n, sdl.data());
             for (const char* e : sdl)
-                if (std::none_of(v.begin(), v.end(), [e](const char* x) { return strcmp(x, e) == 0; }))
-                    v.push_back(e);
+                addUnique(e);
         } else {
             Msg("![Vulkan] SDL_Vulkan_GetInstanceExtensions failed: %s", SDL_GetError());
         }
+#endif
+#ifdef __APPLE__
+#ifdef VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME
+        if (hasExt(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME))
+            addUnique(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+#endif
+#ifdef VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME
+        if (hasExt(VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME))
+            addUnique(VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME);
+#endif
 #endif
         return v;
     }();
@@ -491,6 +532,10 @@ VkPhysicalDevice VK_SelectPhysicalDevice(VkInstance instance, VulkanCaps* outCap
         case 0x13B5:  // ARM Mali / Immortalis
             score += 70;
             Msg("[Vulkan] Found ARM Mali: %s", props.deviceName);
+            break;
+        case 0x106B:  // Apple Silicon (MoltenVK)
+            score += 95;
+            Msg("[Vulkan] Found Apple GPU (MoltenVK): %s", props.deviceName);
             break;
         case 0x8086:  // Intel
             score += 50;

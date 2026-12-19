@@ -21,7 +21,9 @@
 // или перегружать их только в случае, если движок собирается в один exe файл. Второй вариант мне кажется более рациональным.
 // Android: the engine is libmain.so next to libc++_shared.so, which keeps its own new/delete (scudo).
 // A string grown inside libc++ then freed a mimalloc block through scudo -> "Pointer tag was truncated" abort.
-#ifndef __ANDROID__
+// Android / Apple: the system libc++ owns global new/delete; overriding them with mimalloc
+// causes cross-allocator frees when std::string/containers cross into libc++.
+#if !defined(__ANDROID__) && !defined(__APPLE__)
 #include "mimalloc-new-delete.h"
 #endif
 #pragma comment(lib, "mimalloc")
@@ -193,6 +195,25 @@ static u64 ReadStatusField(const char* buf, const char* key)
 
 static void FillProcessMemInfo(SProcessMemInfo& minfo)
 {
+#ifdef __APPLE__
+    MEMORYSTATUSEX mem{};
+    mem.dwLength = sizeof(mem);
+    if (GlobalMemoryStatusEx(&mem))
+    {
+        minfo.TotalPhysicalMemory = mem.ullTotalPhys;
+        minfo.FreePhysicalMemory = mem.ullAvailPhys;
+        minfo.MemoryLoad = mem.dwMemoryLoad;
+    }
+    PROCESS_MEMORY_COUNTERS pc{};
+    pc.cb = sizeof(pc);
+    if (GetProcessMemoryInfo(GetCurrentProcess(), &pc, sizeof(pc)))
+    {
+        minfo.WorkingSetSize = pc.WorkingSetSize;
+        minfo.PeakWorkingSetSize = pc.WorkingSetSize;
+        minfo.PagefileUsage = pc.PagefileUsage;
+        minfo.PeakPagefileUsage = pc.PagefileUsage;
+    }
+#else
     char buf[8192];
 
     if (FILE* f = fopen("/proc/meminfo", "r"))
@@ -224,6 +245,7 @@ static void FillProcessMemInfo(SProcessMemInfo& minfo)
         minfo.PagefileUsage = ReadStatusField(buf, "VmSize:");
         minfo.PeakPagefileUsage = ReadStatusField(buf, "VmPeak:");
     }
+#endif
 }
 #endif
 

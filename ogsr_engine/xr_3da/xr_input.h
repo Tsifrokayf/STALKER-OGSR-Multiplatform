@@ -1,9 +1,7 @@
 #pragma once
 
-#if defined(__SWITCH__) || defined(__ANDROID__)
-// Horizon / Android: the SDL + pad backend (xr_input_sdl.cpp, PollNxPad) is the only real CInput; xr_input.h's
-// DirectInput class and the inert stub in Xr_input.cpp are not used here. Every TU must see the same class:
-// the stub's layout differs.
+#if !defined(_MSC_VER)
+// Non-MSVC (Linux, macOS, iOS, Android, Switch): use the real SDL2 + game controller + touch CInput.
 #include "xr_platform_keys.h" // DIK_* -- the DirectInput branch below gets it from its own include
 #include "xr_input_sdl.h"
 #else

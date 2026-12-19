@@ -42,7 +42,7 @@
 #include "ai_space.h"
 #include "script_engine.h"
 
-#ifdef __ANDROID__
+#ifdef XR_PLATFORM_MOBILE
 int g_touch_controls = 1; // touch_controls (console_commands.cpp)
 #else
 int g_touch_controls = 0;
@@ -1222,7 +1222,7 @@ UIRml::InputSource UIRml::ActiveInputSource()
         return InputSource::Gamepad;
     if (s_kb_mode && !g_touch_controls)
         return InputSource::Keyboard;
-#ifdef __ANDROID__
+#ifdef XR_PLATFORM_MOBILE
     if (g_touch_controls && !s_kb_mode)
         return InputSource::Touch;
     if (g_pad_attached)

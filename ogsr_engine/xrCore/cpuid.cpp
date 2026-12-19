@@ -45,8 +45,21 @@ _processor_info::_processor_info()
 {
 #ifndef XR_CPU_HAS_CPUID
     // ARM64 has no CPUID: identification lives in MIDR_EL1 / HWCAP, which user space reads
-    // through the kernel (/proc/cpuinfo). Every x86 feature bit is simply absent; NEON/FP are
-    // architectural baseline on AArch64, so nothing needs to be detected to use them.
+    // through the kernel (/proc/cpuinfo) or sysctl on Apple Silicon.
+#ifdef __APPLE__
+    strcpy_s(vendor, sizeof(vendor), "Apple");
+    strcpy_s(brand, sizeof(brand), "Apple Silicon");
+    {
+        size_t bsz = sizeof(brand) - 1;
+        if (sysctlbyname("machdep.cpu.brand_string", brand, &bsz, nullptr, 0) != 0)
+            strcpy_s(brand, sizeof(brand), "Apple Silicon");
+        brand[sizeof(brand) - 1] = 0;
+    }
+    family = 8;
+    model = 0;
+    stepping = 0;
+    clearFeatures();
+#else
     strcpy_s(vendor, sizeof(vendor), "ARM");
     strcpy_s(brand, sizeof(brand), "aarch64");
     family = 8; // ARMv8-A
@@ -67,6 +80,7 @@ _processor_info::_processor_info()
         }
         fclose(f);
     }
+#endif
 #else
     int cpinfo[4];
     // detect cpu vendor
@@ -151,7 +165,14 @@ _processor_info::_processor_info()
     // coresCount into threadCount.
     threadCount = (unsigned int)sysconf(_SC_NPROCESSORS_ONLN);
     coresCount = threadCount;
-
+#ifdef __APPLE__
+    {
+        int phys = 0;
+        size_t psz = sizeof(phys);
+        if (sysctlbyname("hw.physicalcpu", &phys, &psz, nullptr, 0) == 0 && phys > 0)
+            coresCount = (unsigned int)phys;
+    }
+#else
     if (FILE* f = fopen("/proc/cpuinfo", "r"))
     {
         std::set<std::pair<long, long>> uniqueCores;
@@ -180,6 +201,7 @@ _processor_info::_processor_info()
         if (!uniqueCores.empty())
             coresCount = (unsigned int)uniqueCores.size();
     }
+#endif
 
     m_dwNumberOfProcessors = threadCount;
     fUsage = std::make_unique<float[]>(m_dwNumberOfProcessors);

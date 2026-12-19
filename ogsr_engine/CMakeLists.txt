@@ -30,15 +30,19 @@ set(MI_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 # xrCore/xrMemory.cpp defines the global operator new/delete itself (on top of mi_malloc);
 # mimalloc's own override would define them a second time (multiple definition at link).
 set(MI_OVERRIDE OFF CACHE BOOL "" FORCE)
-if(ANDROID)
-    # The engine is a dlopen()ed libmain.so there: bionic refuses initial-exec TLS in it ("TLS symbol ... using IE
-    # access model"), and mimalloc's per-thread heap pointer is initial-exec by default.
+if(ANDROID OR IOS)
+    # Mobile (Android / iOS): avoid initial-exec TLS and non-baseline ARM instructions,
+    # and skip cross-compile try_run endianness probe (little-endian).
     set(MI_LOCAL_DYNAMIC_TLS ON CACHE BOOL "" FORCE)
-    # Stick to baseline arm64-v8a instructions (avoid armv8.1 LSE SIGILL on older SoCs).
     set(MI_OPT_ARCH OFF CACHE BOOL "" FORCE)
-    # mimalloc calls check_c_source_runs() to probe endianness; Android ABIs are little-endian (exit code 1).
     set(MI_BIG_ENDIAN_EXITCODE "1" CACHE STRING "" FORCE)
     set(MI_BIG_ENDIAN_EXITCODE__TRYRUN_OUTPUT "" CACHE STRING "" FORCE)
+endif()
+if(APPLE)
+    # Headers carry MSVC `#pragma comment(lib, "Luabind.lib")`; prevent Apple Clang from emitting
+    # Mach-O LC_LINKER_OPTION commands for Windows .lib names. Also silence legacy X-Ray warnings
+    # so AppleClang doesn't spend minutes formatting tens of megabytes of diagnostics.
+    add_compile_options(-fno-autolink -Wno-inconsistent-missing-override -Wno-deprecated-declarations -Wno-undefined-inline -Wno-macro-redefined -Wno-unknown-pragmas -Wno-comment)
 endif()
 if(OGSR_SWITCH)
     # Whole-program build options for the NRO (from the nfsmw-nx port: LTO + PGO + hot-function order ~ +12 % fps there).
@@ -103,6 +107,55 @@ if(ANDROID)
     endforeach()
     set(ALSOFT_REQUIRE_OPENSL ON CACHE BOOL "" FORCE)
     add_subdirectory(${OGSR_OPENAL_DIR} ${CMAKE_BINARY_DIR}/openal EXCLUDE_FROM_ALL)
+elseif(IOS)
+    # iOS / iPadOS (arm64): static SDL2 (UIKit + Metal/Vulkan) + static OpenAL Soft (CoreAudio) + static MoltenVK.
+    set(OGSR_SDL2_DIR "" CACHE PATH "SDL2 release source tree (2.30.x)")
+    set(OGSR_OPENAL_DIR "" CACHE PATH "OpenAL Soft release source tree (1.24.x)")
+    set(OGSR_MOLTENVK_LIB "" CACHE FILEPATH "Path to MoltenVK ios-arm64 libMoltenVK.a")
+    set(OGSR_VULKAN_INCLUDE_DIR "" CACHE PATH "Path to Vulkan headers include directory")
+    if(NOT EXISTS "${OGSR_SDL2_DIR}/CMakeLists.txt" OR NOT EXISTS "${OGSR_OPENAL_DIR}/CMakeLists.txt")
+        message(FATAL_ERROR "iOS: set OGSR_SDL2_DIR and OGSR_OPENAL_DIR to the SDL2 / OpenAL Soft source trees.")
+    endif()
+    if(NOT EXISTS "${OGSR_MOLTENVK_LIB}" OR NOT EXISTS "${OGSR_VULKAN_INCLUDE_DIR}/vulkan/vulkan.h")
+        message(FATAL_ERROR "iOS: set OGSR_MOLTENVK_LIB and OGSR_VULKAN_INCLUDE_DIR.")
+    endif()
+    add_library(Vulkan::Vulkan STATIC IMPORTED GLOBAL)
+    set_target_properties(Vulkan::Vulkan PROPERTIES
+        IMPORTED_LOCATION "${OGSR_MOLTENVK_LIB}"
+        INTERFACE_INCLUDE_DIRECTORIES "${OGSR_VULKAN_INCLUDE_DIR}"
+    )
+    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+    set(SDL_STATIC ON CACHE BOOL "" FORCE)
+    set(SDL_TEST OFF CACHE BOOL "" FORCE)
+    set(SDL_OPENGLES OFF CACHE BOOL "" FORCE)
+    set(SDL_METAL ON CACHE BOOL "" FORCE)
+    set(SDL_VULKAN ON CACHE BOOL "" FORCE)
+    add_subdirectory(${OGSR_SDL2_DIR} ${CMAKE_BINARY_DIR}/SDL2 EXCLUDE_FROM_ALL)
+    # Provide SDL2::SDL2 alias pointing to SDL2::SDL2-static so downstream modules link uniformly.
+    if(NOT TARGET SDL2::SDL2 AND TARGET SDL2::SDL2-static)
+        add_library(SDL2::SDL2 ALIAS SDL2-static)
+    endif()
+    # SDL2 includes are written as <SDL2/SDL.h> across the engine; provide a generated SDL2/ header dir.
+    file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/sdl2_include_shim")
+    if(NOT EXISTS "${CMAKE_BINARY_DIR}/sdl2_include_shim/SDL2")
+        file(CREATE_LINK "${OGSR_SDL2_DIR}/include" "${CMAKE_BINARY_DIR}/sdl2_include_shim/SDL2" SYMBOLIC)
+    endif()
+    target_include_directories(SDL2-static INTERFACE "${CMAKE_BINARY_DIR}/sdl2_include_shim")
+    # OpenAL Soft: static, CoreAudio backend, no tools.
+    set(LIBTYPE STATIC)
+    foreach(al_opt ALSOFT_UTILS ALSOFT_EXAMPLES ALSOFT_TESTS ALSOFT_INSTALL ALSOFT_INSTALL_CONFIG ALSOFT_INSTALL_HRTF_DATA
+                   ALSOFT_INSTALL_AMBDEC_PRESETS ALSOFT_INSTALL_EXAMPLES ALSOFT_INSTALL_UTILS ALSOFT_BACKEND_PORTAUDIO
+                   ALSOFT_BACKEND_PULSEAUDIO ALSOFT_BACKEND_PIPEWIRE ALSOFT_BACKEND_SDL2 ALSOFT_BACKEND_JACK)
+        set(${al_opt} OFF CACHE BOOL "" FORCE)
+    endforeach()
+    set(ALSOFT_BACKEND_COREAUDIO ON CACHE BOOL "" FORCE)
+    set(ALSOFT_REQUIRE_COREAUDIO ON CACHE BOOL "" FORCE)
+    # AppleClang on iOS has built-in lock-free atomics (no libatomic.dylib); prevent STATIC_LIBRARY try_compile false positive.
+    set(HAVE_LIBATOMIC FALSE CACHE BOOL "" FORCE)
+    add_subdirectory(${OGSR_OPENAL_DIR} ${CMAKE_BINARY_DIR}/openal EXCLUDE_FROM_ALL)
+elseif(NOT OGSR_SWITCH)
+    # Linux / macOS: find system/Homebrew SDL2 at top-level so xrRenderVulkan, xrGame, and xr_3da all see SDL2::SDL2.
+    find_package(SDL2 REQUIRED)
 endif()
 add_subdirectory(${OGSR_3RD_PARTY_DIR}/Xiph/libogg ${CMAKE_BINARY_DIR}/libogg)
 add_subdirectory(${OGSR_3RD_PARTY_DIR}/Xiph/libvorbis ${CMAKE_BINARY_DIR}/libvorbis)
@@ -157,9 +210,9 @@ if(OGSR_WITH_GNS)
     add_subdirectory(${OGSR_ROOT_DIR}/3rd_party/GameNetworkingSockets ${CMAKE_BINARY_DIR}/GameNetworkingSockets EXCLUDE_FROM_ALL)
 endif()
 
-# DLSS/NGX: NVIDIA ships a Linux static lib for x86_64 only. Elsewhere (arm64/Switch) the
+# DLSS/NGX: NVIDIA ships a Linux static lib for x86_64 only. Elsewhere (arm64/Apple/Switch) the
 # DLSS path has to report "unavailable" at compile time instead.
-if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64" AND NOT APPLE AND EXISTS "${OGSR_3RD_PARTY_DIR}/NVIDIA_DLSS/DLSS/lib/Linux_x86_64/libnvsdk_ngx.a")
     set(OGSR_NGX_LIBRARY ${OGSR_3RD_PARTY_DIR}/NVIDIA_DLSS/DLSS/lib/Linux_x86_64/libnvsdk_ngx.a)
 endif()
 

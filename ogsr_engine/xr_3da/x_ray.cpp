@@ -683,6 +683,51 @@ static void xr_android_exit_trace(const char* how)
     fprintf(stderr, "[ogsr/android] %s, call chain:\n%s\n", how, st.c_str());
     __android_log_print(ANDROID_LOG_ERROR, "ogsr", "%s, call chain:\n%s", how, st.c_str());
 }
+#elif defined(XR_PLATFORM_IOS)
+// iOS: SDL2 UIKit delegate invokes SDL_main on the main thread.
+#include <SDL2/SDL.h>
+#include <SDL2/SDL_main.h>
+#include <SDL2/SDL_hints.h>
+#include <filesystem>
+static void xr_ios_sync_bundle_overlay(const char* dstRoot)
+{
+    char* base = SDL_GetBasePath();
+    if (!base) return;
+    std::error_code ec;
+    const std::filesystem::path srcOverlay = std::filesystem::path(base) / "overlay";
+    SDL_free(base);
+    if (!std::filesystem::exists(srcOverlay, ec)) return;
+    const std::filesystem::path dst(dstRoot);
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(srcOverlay, ec))
+    {
+        if (ec) break;
+        const auto rel = std::filesystem::relative(entry.path(), srcOverlay, ec);
+        if (ec) continue;
+        const auto target = dst / rel;
+        if (entry.is_directory(ec))
+        {
+            std::filesystem::create_directories(target, ec);
+        }
+        else if (entry.is_regular_file(ec))
+        {
+            const bool isFsgame = (rel == "fsgame.ltx");
+            if (isFsgame && std::filesystem::exists(target, ec))
+                continue; // preserve user's fsgame.ltx
+            bool needCopy = !std::filesystem::exists(target, ec);
+            if (!needCopy)
+            {
+                const auto sSz = std::filesystem::file_size(entry.path(), ec);
+                const auto dSz = std::filesystem::file_size(target, ec);
+                if (!ec && sSz != dSz) needCopy = true;
+            }
+            if (needCopy)
+            {
+                std::filesystem::create_directories(target.parent_path(), ec);
+                std::filesystem::copy_file(entry.path(), target, std::filesystem::copy_options::overwrite_existing, ec);
+            }
+        }
+    }
+}
 #endif
 int main(int argc, char** argv)
 {
@@ -739,6 +784,32 @@ int main(int argc, char** argv)
     SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
     atexit([] { xr_android_exit_trace("exit()"); });
     at_quick_exit([] { xr_android_exit_trace("quick_exit()"); });
+#elif defined(XR_PLATFORM_IOS)
+    {
+        std::string gameDir;
+        if (const char* envDir = getenv("OGSR_GAME_PATH"); envDir && envDir[0])
+            gameDir = envDir;
+        else if (const char* home = getenv("HOME"); home && home[0])
+            gameDir = std::string(home) + "/Documents";
+        if (!gameDir.empty())
+        {
+            std::error_code ec;
+            std::filesystem::create_directories(gameDir, ec);
+            xr_ios_sync_bundle_overlay(gameDir.c_str());
+            chdir(gameDir.c_str());
+        }
+        freopen("stderr.log", "w", stderr);
+        freopen("stdout.log", "w", stdout);
+        setvbuf(stderr, nullptr, _IONBF, 0);
+        setvbuf(stdout, nullptr, _IOLBF, 0);
+        SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0");
+        char cwd[512] = {};
+        getcwd(cwd, sizeof(cwd));
+        fprintf(stderr, "[ogsr/ios] main: cwd=%s, fsgame.ltx %s\n", cwd, access("fsgame.ltx", F_OK) == 0 ? "PRESENT" : "MISSING");
+    }
+#elif !defined(__SWITCH__)
+    if (const char* envDir = getenv("OGSR_GAME_PATH"); envDir && envDir[0])
+        chdir(envDir);
 #endif
 #ifdef __SWITCH__
     // hbmenu starts a NRO with argv[0] = "sdmc:/switch/<dir>/<name>.nro" and the working directory at the

@@ -251,7 +251,8 @@ void CVulkanSwapchain::Create(u32 width, u32 height)
     createInfo.imageColorSpace = surfaceFormat.colorSpace;
     createInfo.imageExtent = extent;
     createInfo.imageArrayLayers = 1;
-    createInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+    createInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
+                            (capabilities.supportedUsageFlags & (VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT));
 
     u32 queueFamilyIndices[] = { VulkanHW.m_GraphicsFamily, VulkanHW.m_PresentFamily };
 
@@ -442,7 +443,7 @@ u32 CVulkanSwapchain::AcquireNextImage(VkSemaphore semaphore, VkFence fence)
         const u32 rh = m_Extent.height ? m_Extent.height : Device.dwHeight;
         Recreate(rw, rh);
         if (m_Swapchain == VK_NULL_HANDLE) {
-#ifdef __ANDROID__
+#ifdef XR_PLATFORM_MOBILE
             if (!VulkanHW.RecreateSurfaceAndSwapchain())
                 return UINT32_MAX;
 #else
@@ -490,7 +491,7 @@ u32 CVulkanSwapchain::AcquireNextImage(VkSemaphore semaphore, VkFence fence)
     } else if (result == VK_ERROR_OUT_OF_DATE_KHR) {
         Msg("[Vulkan] Swapchain out of date during acquire - recreating");
         Recreate(m_Extent.width, m_Extent.height);
-#ifdef __ANDROID__
+#ifdef XR_PLATFORM_MOBILE
         if (m_Swapchain == VK_NULL_HANDLE) {
             if (!VulkanHW.RecreateSurfaceAndSwapchain())
                 return UINT32_MAX;

@@ -126,8 +126,8 @@ void CRenderDevice::Initialize()
         if (SDL_InitSubSystem(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER) != 0)
             Msg("!![%s] SDL_InitSubSystem: %s", __FUNCTION__, SDL_GetError());
         Uint32 flags = SDL_WINDOW_VULKAN | SDL_WINDOW_ALLOW_HIGHDPI;
-#ifdef __ANDROID__
-        flags |= SDL_WINDOW_FULLSCREEN; // the activity's surface; landscape comes from the manifest
+#ifdef XR_PLATFORM_MOBILE
+        flags |= SDL_WINDOW_FULLSCREEN; // mobile fullscreen surface
 #else
         flags |= SDL_WINDOW_HIDDEN;     // ShowMainWindow/the renderer shows it once it has its size
 #endif
@@ -136,7 +136,7 @@ void CRenderDevice::Initialize()
             Msg("!![%s] SDL_CreateWindow: %s", __FUNCTION__, SDL_GetError());
         m_hWnd = static_cast<HWND>(wnd);
         gGameWindow = m_hWnd;
-#ifdef __ANDROID__
+#ifdef XR_PLATFORM_MOBILE
         float ddpi = 0.f, hdpi = 0.f, vdpi = 0.f;
         if (SDL_GetDisplayDPI(0, &ddpi, &hdpi, &vdpi) == 0)
             g_display_dpi = vdpi > 0.f ? vdpi : ddpi;

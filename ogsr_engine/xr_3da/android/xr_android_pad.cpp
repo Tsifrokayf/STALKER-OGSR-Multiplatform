@@ -9,8 +9,14 @@
 // button is XRPAD_A (use) on every pad, the south one XRPAD_B (jump), the west one XRPAD_Y (reload), the north
 // one XRPAD_X (weapon wheel) -- which is also where an Xbox-layout shooter puts them.
 #include <SDL2/SDL.h>
-#include <android/log.h>
+#include <stdio.h>
 #include <stdlib.h>
+#ifdef __ANDROID__
+#include <android/log.h>
+#define XR_PAD_LOG(fmt, ...) __android_log_print(ANDROID_LOG_INFO, "ogsr", fmt, ##__VA_ARGS__)
+#else
+#define XR_PAD_LOG(fmt, ...) fprintf(stderr, "[ogsr] " fmt "\n", ##__VA_ARGS__)
+#endif
 
 #include "../nx/xr_nx_pad.h"
 
@@ -36,7 +42,7 @@ void open_first_controller()
             continue;
         if ((s_pad = SDL_GameControllerOpen(i)))
         {
-            __android_log_print(ANDROID_LOG_INFO, "ogsr", "[pad] game controller %d: %s", i, SDL_GameControllerName(s_pad));
+            XR_PAD_LOG("[pad] game controller %d: %s", i, SDL_GameControllerName(s_pad));
             return;
         }
     }
@@ -84,7 +90,7 @@ void read_touch(xr_nx_pad_state* out)
     if (n != s_last)
     {
         s_last = n;
-        __android_log_print(ANDROID_LOG_INFO, "ogsr", "[pad] touch: %d finger(s) on %d device(s)", n, devs);
+        XR_PAD_LOG("[pad] touch: %d finger(s) on %d device(s)", n, devs);
     }
 }
 } // namespace
@@ -114,7 +120,7 @@ extern "C" void xr_nx_pad_poll(xr_nx_pad_state* out)
     read_touch(out); // with or without a pad
     if (s_pad && !SDL_GameControllerGetAttached(s_pad))
     {
-        __android_log_print(ANDROID_LOG_INFO, "ogsr", "[pad] game controller disconnected");
+        XR_PAD_LOG("[pad] game controller disconnected");
         SDL_GameControllerClose(s_pad);
         s_pad = nullptr;
     }

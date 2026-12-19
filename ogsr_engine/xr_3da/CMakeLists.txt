@@ -30,6 +30,12 @@ if(CMAKE_SYSTEM_NAME STREQUAL "NintendoSwitch")
     # devkitPro's toolchain does not implement LINK_GROUP:RESCAN; spell the group out.
     target_link_libraries(xr_3da PRIVATE
         -Wl,--start-group xrGame xrRenderVulkan xrSound xrParticles xrCDB Luabind xrCore squashfs lzo xr_nx_libc -Wl,--end-group)
+elseif(APPLE)
+    # Apple ld64 resolves static archive cycles natively and does not support GNU --start-group.
+    target_link_libraries(xr_3da PRIVATE
+        xrGame xrRenderVulkan xrSound xrParticles xrCDB Luabind xrCore)
+    # Ensure a generous 16 MB main-thread stack on macOS & iOS (iOS defaults to 1 MB).
+    target_link_options(xr_3da PRIVATE -Wl,-stack_size,0x1000000)
 else()
     target_link_libraries(xr_3da PRIVATE
         "$<LINK_GROUP:RESCAN,xrGame,xrRenderVulkan,xrSound,xrParticles,xrCDB,Luabind,xrCore>")
@@ -48,15 +54,47 @@ if(OGSR_NGX_LIBRARY)
     target_link_libraries(xr_3da PRIVATE ${OGSR_NGX_LIBRARY} ${CMAKE_DL_LIBS})
 endif()
 
-if(ANDROID)
-    # Xr_input.cpp is an inert stub off-MSVC: SDL keyboard/mouse/game controller instead.
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "NintendoSwitch")
+    # Xr_input.cpp is an inert stub off-MSVC: use SDL2 keyboard/mouse/gamepad/touch backend on
+    # Android, iOS, macOS, and Linux (Steam Deck / PC / ARM64).
     get_target_property(_xr_srcs xr_3da SOURCES)
     list(FILTER _xr_srcs EXCLUDE REGEX "[Xx]r_input\\.cpp$")
     set_property(TARGET xr_3da PROPERTY SOURCES ${_xr_srcs})
     target_sources(xr_3da PRIVATE xr_input_sdl.cpp android/xr_android_pad.cpp)
-    target_link_libraries(xr_3da PRIVATE SDL2::SDL2 log android)
-    # A missing symbol must fail the link, not the System.loadLibrary() on the phone.
-    target_link_options(xr_3da PRIVATE -Wl,--no-undefined)
+    target_link_libraries(xr_3da PRIVATE SDL2::SDL2)
+    if(ANDROID)
+        target_link_libraries(xr_3da PRIVATE log android)
+        # A missing symbol must fail the link, not the System.loadLibrary() on the phone.
+        target_link_options(xr_3da PRIVATE -Wl,--no-undefined)
+    elseif(IOS)
+        target_link_libraries(xr_3da PRIVATE
+            SDL2::SDL2main
+            "-framework Foundation"
+            "-framework UIKit"
+            "-framework Metal"
+            "-framework QuartzCore"
+            "-framework IOSurface"
+            "-framework CoreGraphics"
+            "-framework CoreFoundation"
+            "-framework AudioToolbox"
+            "-framework CoreAudio"
+            "-framework AVFoundation"
+            "-framework GameController"
+            "-framework CoreHaptics"
+            "-framework CoreMotion"
+            "-framework CoreBluetooth"
+            "-framework CoreVideo"
+            "-framework OpenGLES"
+            c++
+        )
+    elseif(APPLE)
+        target_link_libraries(xr_3da PRIVATE
+            "-framework Foundation"
+            "-framework CoreFoundation"
+            "-framework AudioToolbox"
+            "-framework CoreAudio"
+        )
+    endif()
 endif()
 
 if(CMAKE_SYSTEM_NAME STREQUAL "NintendoSwitch")
@@ -92,6 +130,6 @@ if(CMAKE_SYSTEM_NAME STREQUAL "NintendoSwitch")
     target_link_options(xr_3da PRIVATE "-Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/xr_3da.map")
 
     # elf -> .nro (homebrew menu / Title Override launch). Target: xr_3da_nro -> ogsr.nro.
-    nx_generate_nacp(OUTPUT ogsr.nacp NAME "OGSR Online" AUTHOR "ogsr" VERSION "0.1.0")
+    nx_generate_nacp(OUTPUT ogsr.nacp NAME "S.T.A.L.K.E.R. OGSR" AUTHOR "Tsifrokayf" VERSION "2.0.30")
     nx_create_nro(xr_3da NACP ogsr.nacp OUTPUT ogsr.nro)
 endif()

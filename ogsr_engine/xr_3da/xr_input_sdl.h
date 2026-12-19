@@ -25,9 +25,9 @@
 
 #include <SDL2/SDL.h>
 
-// A game pad drives the same IR_On* calls a keyboard+mouse would make (PollNxPad): the Switch (libnx HID,
-// nx/xr_nx_pad.c) and Android (SDL game controller + the touch overlay, android/xr_android_pad.cpp).
-#if defined(__SWITCH__) || defined(__ANDROID__)
+// A game pad drives the same IR_On* calls a keyboard+mouse would make (PollNxPad): Switch (libnx HID)
+// and SDL game controller + touch overlay on Android, iOS, macOS, and Linux (Steam Deck / PS4 Linux).
+#if !defined(_MSC_VER)
 #define XR_INPUT_PAD 1
 #endif
 

@@ -41,7 +41,12 @@ extern "C" {
 
 #include <stdarg.h>
 
+#ifdef __APPLE__
+#include <stdlib.h>
+#include <alloca.h>
+#else
 #include <malloc.h>		// for alloca under windows
+#endif
 
 #include <string.h>
 

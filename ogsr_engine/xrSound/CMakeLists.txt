@@ -9,8 +9,16 @@ include(${CMAKE_CURRENT_SOURCE_DIR}/CMakeSources.cmake)
 # against that instead via CMake's bundled FindOpenAL module. The vendored AL/al.h, AL/alc.h
 # headers under 3rd_party/Src/OpenAL_Soft/include/AL are used for the build regardless, same
 # as on Windows, so the API surface xrSound compiles against doesn't drift from what MSVC sees.
-if(NOT ANDROID) # Android: OpenAL::OpenAL is built from source (top-level CMakeLists.txt)
-    find_package(OpenAL REQUIRED)
+if(NOT ANDROID AND NOT IOS) # Android/iOS: OpenAL::OpenAL is built from source (top-level CMakeLists.txt)
+    if(APPLE)
+        # Prefer Homebrew openal-soft (full EFX support) over deprecated macOS OpenAL.framework.
+        find_package(OpenAL CONFIG QUIET)
+        if(NOT OpenAL_FOUND)
+            find_package(OpenAL REQUIRED)
+        endif()
+    else()
+        find_package(OpenAL REQUIRED)
+    endif()
 endif()
 
 add_library(xrSound STATIC ${XRSOUND_SOURCES})

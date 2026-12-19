@@ -35,7 +35,7 @@
 #include <thread>
 #include <vector>
 
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(__APPLE__) || defined(__linux__)
 #include <pthread.h>
 #endif
 
@@ -1131,7 +1131,9 @@ void ExecutePacedRealPresent(u32 slot, VkImageView realView, VkImageView hudView
 
 void FrameGenThreadMain()
 {
-#ifdef __ANDROID__
+#ifdef __APPLE__
+    pthread_setname_np("OgsrVkFG");
+#elif defined(__ANDROID__) || defined(__linux__)
     pthread_setname_np(pthread_self(), "OgsrVkFG");
 #endif
     float smoothGpuMs = 28.0f;
