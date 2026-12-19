@@ -1,0 +1,23 @@
+<rml>
+<head>
+    <title>touch_close</title>
+    <style>
+        body {
+            display: block;
+            position: absolute;
+            right: 24px;
+            top: 16px;
+            text-align: center;
+            font-family: rml_roboto;
+            color: #f4d68c;
+            background-color: rgba(24, 26, 21, 225);
+            border: 2px rgba(214, 174, 86, 210);
+        }
+        body:active {
+            background-color: rgba(214, 164, 56, 240);
+            color: #151410;
+        }
+    </style>
+</head>
+<body id="t-close">×</body>
+</rml>

@@ -1,0 +1,21 @@
+<rml>
+<head>
+    <title>Talk</title>
+    <link type="text/rcss" href="common.rcss"/>
+    <link type="text/rcss" href="talk.rcss"/>
+</head>
+<body id="talk" data-space="screen">
+<div id="stage">
+    <div class="talk-top">
+        <div class="talk-hdr">
+            <div id="talk-other"></div>
+            <div class="talk-sub">Диалог  •  <span id="talk-our"></span></div>
+        </div>
+        <div id="talk-trade" class="btn btn-trade">Торговать</div>
+    </div>
+
+    <div id="answers" class="scroll"></div>
+    <div id="questions" class="scroll"></div>
+</div>
+</body>
+</rml>

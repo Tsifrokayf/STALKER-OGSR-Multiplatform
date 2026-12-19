@@ -1,0 +1,97 @@
+/* OGSR Android Loading Screen (Space::InGame) */
+body {
+    width: 100%;
+    height: 100%;
+    font-size: 20dp;
+}
+
+.load-bottom {
+    position: absolute;
+    left: 48dp;
+    right: 48dp;
+    bottom: 34dp;
+    background-color: rgba(12, 14, 11, 224);
+    border: 2dp rgba(168, 150, 108, 185);
+    border-radius: 10dp;
+    padding: 20dp 26dp;
+}
+
+#level-name {
+    font-size: 30dp;
+    color: #f2cf7c;
+    letter-spacing: 1dp;
+    margin-bottom: 10dp;
+}
+
+.load-rule {
+    height: 2dp;
+    background-color: rgba(204, 160, 74, 180);
+    margin-bottom: 12dp;
+}
+
+#level-desc {
+    font-size: 18dp;
+    color: #ded2b6;
+    line-height: 1.4;
+    max-height: 128dp;
+    overflow: hidden;
+}
+
+#stage {
+    margin-top: 14dp;
+    font-size: 17dp;
+    color: #beb192;
+}
+
+#stage.done {
+    color: #f6ce68;
+}
+
+.gauge-box {
+    position: absolute;
+    right: 48dp;
+    top: 34dp;
+    width: 188dp;
+    height: 128dp;
+    background-color: rgba(14, 16, 13, 224);
+    border: 2dp rgba(174, 154, 110, 185);
+    border-radius: 10dp;
+    text-align: center;
+    padding-top: 12dp;
+}
+
+#dial {
+    position: relative;
+    width: 140dp;
+    height: 70dp;
+    margin: 0 auto;
+}
+
+.tick {
+    position: absolute;
+    left: 69dp;
+    top: 4dp;
+    width: 2dp;
+    height: 10dp;
+    background-color: rgba(130, 122, 102, 125);
+    transform-origin: 50% 66dp;
+}
+
+.tick.major { height: 14dp; }
+.tick.on    { background-color: #f4c250; }
+
+#needle {
+    position: absolute;
+    left: 68dp;
+    top: 14dp;
+    width: 4dp;
+    height: 54dp;
+    background-color: #ec5e3a;
+    transform-origin: 50% 56dp;
+}
+
+#percent {
+    font-size: 26dp;
+    color: #f4d488;
+    margin-top: 4dp;
+}

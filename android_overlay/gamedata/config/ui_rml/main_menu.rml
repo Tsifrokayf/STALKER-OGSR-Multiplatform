@@ -1,0 +1,968 @@
+<rml>
+<head>
+    <title>OGSR Main Menu</title>
+    <link type="text/rcss" href="common.rcss"/>
+    <link type="text/rcss" href="main_menu.rcss"/>
+</head>
+<body data-space="screen"
+      data-video="ui/ui_mm_main_back_crop"
+      data-video-night="ui/ui_mm_main_back_crop"
+      data-video-rect="0 0 876 400"
+      data-music="music\wasteland2"
+      data-off="Выкл"
+      data-on="Вкл"
+      data-mod-label="Мод: "
+      data-engine-label="Движок: ">
+
+<div id="scr-main">
+    <div class="mm-rail">
+        <div class="mm-brand">
+            <div class="mm-title">S.T.A.L.K.E.R.</div>
+            <div class="mm-accent"></div>
+            <div class="mm-sub">OGSR ENGINE  •  ANDROID PORT BY TSIFROKAYF</div>
+        </div>
+
+        <div id="shniaga">
+            <div id="set-main" class="btn-set">
+                <div class="mbtn" data-act="newgame">Новая игра</div>
+                <div class="mbtn" data-act="load">Загрузить игру</div>
+                <div class="mbtn" data-act="options">Настройки</div>
+                <div class="mbtn mbtn-exit" data-act="quit">Выход</div>
+            </div>
+
+            <div id="set-main-last-save" class="btn-set">
+                <div class="mbtn mbtn-primary" data-act="continue">Продолжить</div>
+                <div class="mbtn" data-act="newgame">Новая игра</div>
+                <div class="mbtn" data-act="load">Загрузить игру</div>
+                <div class="mbtn" data-act="options">Настройки</div>
+                <div class="mbtn mbtn-exit" data-act="quit">Выход</div>
+            </div>
+
+            <div id="set-single" class="btn-set">
+                <div class="mbtn mbtn-primary" data-act="return">Вернуться в игру</div>
+                <div class="mbtn" data-cmd="save quicksave">Быстрое сохранение</div>
+                <div class="mbtn" data-act="save">Сохранить игру</div>
+                <div class="mbtn" data-act="load">Загрузить игру</div>
+                <div class="mbtn" data-act="lastsave">Последнее сохранение</div>
+                <div class="mbtn" data-act="options">Настройки</div>
+                <div class="mbtn" data-act="disconnect">В главное меню</div>
+                <div class="mbtn mbtn-exit" data-act="quit">Выход</div>
+            </div>
+
+            <div id="set-single-dead" class="btn-set">
+                <div class="mbtn mbtn-primary" data-act="lastsave">Последнее сохранение</div>
+                <div class="mbtn" data-act="load">Загрузить игру</div>
+                <div class="mbtn" data-act="options">Настройки</div>
+                <div class="mbtn" data-act="disconnect">В главное меню</div>
+                <div class="mbtn mbtn-exit" data-act="quit">Выход</div>
+            </div>
+
+            <div id="set-newgame" class="btn-set">
+                <div class="mm-set-hdr">Выберите сложность</div>
+                <div class="mbtn" data-act="difficulty:gd_novice">Новичок</div>
+                <div class="mbtn" data-act="difficulty:gd_stalker">Сталкер</div>
+                <div class="mbtn" data-act="difficulty:gd_veteran">Ветеран</div>
+                <div class="mbtn" data-act="difficulty:gd_master">Мастер</div>
+                <div class="mbtn mbtn-back" data-act="back">Назад</div>
+            </div>
+        </div>
+
+        <div class="mm-ver">
+            <div class="mm-credits-author">Автор порта: Tsifrokayf</div>
+            <div class="mm-credits-thanks">Благодарности: babasha, lesad710, OGSR</div>
+            <div id="ver-mod"></div>
+            <div id="ver-engine"></div>
+        </div>
+    </div>
+</div>
+
+<!-- OPTIONS SCREEN -->
+<div id="scr-options" class="screen">
+    <div class="dim"></div>
+    <div class="dlg">
+        <div class="dlg-top">
+            <div class="dlg-head">Настройки</div>
+            <div class="tabs">
+                <div id="tab-video" class="tab" data-act="opt-tab:video">Графика</div>
+                <div id="tab-sound" class="tab" data-act="opt-tab:sound">Звук</div>
+                <div id="tab-gameplay" class="tab" data-act="opt-tab:gameplay">Игра и тач</div>
+                <div id="tab-controls" class="tab" data-act="opt-tab:controls">Клавиши</div>
+            </div>
+        </div>
+
+        <!-- ==================== BASIC VIDEO ==================== -->
+        <div id="page-video" class="opt-page scroll">
+            <div class="opt opt-auto"
+                 data-tip="Автонастройка под 60 FPS [Калибровка GPU]"
+                 data-tip2="Измеряет реальное время каждого прохода (GI, тени, SSAO, объём, трава) на вашем GPU и подбирает эффекты под ~60 FPS, не снижая разрешение ниже Full HD.">
+                <span class="lbl">Автонастройка графики (анализ GPU под 60 FPS)</span>
+                <span class="ctl"><span class="btn btn-apply btn-auto" data-act="opt-autotune60">Подобрать 60 FPS</span></span>
+            </div>
+
+            <div class="opt" data-opt="_preset" data-type="list" data-preset="1"
+                 data-values="Switch|Switch (макс. FPS);Minimum|Минимальные;Low|Низкие;Default|Средние;High|Высокие;Extreme|Максимальные"
+                 data-tip="Пресет качества (переключает полный набор параметров Vulkan)"
+                 data-tip2="Выберите профиль, чтобы увидеть его состав и ориентировочную нагрузку на GPU."
+                 data-val-tips="Switch|Профиль Switch [~7-10 мс GPU • 60+ FPS]: R1-освещение, лёгкая вода, VSM выкл (каскады), GI/SSAO/объём выкл, макс. автономность.;Minimum|Профиль Минимальные [~10-14 мс GPU • 55-60 FPS]: масштаб 67%, VSM Низк. (PCF), GI выкл, SSAO выкл, объём/облака выкл, VRS 2x2.;Low|Профиль Низкие [~15-22 мс GPU • 45-60 FPS]: масштаб 80%, VSM Средн. (PCSS 4), GI 1 (зонды), SSAO Низк., объём и облака 24 шага, отражения воды 50%.;Default|Профиль Средние [~23-32 мс GPU • 30-45 FPS]: масштаб 75%, VSM Высок. (PCSS 8 + трава), GI 3 (полный), SSAO Средн.+SSIL, POM, тесселяция воды 64.;High|Профиль Высокие [~32-46 мс GPU • 22-32 FPS]: масштаб 80%, VSM Высок., GI 3, SSAO+SSIL+IBL, объём+дым+облака 48 шагов, POM, отражения луж, дальность 3.5x.;Extreme|Профиль Максимальные [~48-68 мс GPU • 15-22 FPS]: масштаб 85%, VSM Ультра (PCSS 10, 8.8 мм), GI 3, SSAO Высок., облака 64 шага, POM террейна, дальность 4.5x.">
+                <span class="lbl">Пресет качества</span><span class="ctl"/>
+            </div>
+
+            <div class="preset-card">
+                <div class="pc-title">Ориентировочная нагрузка профилей (мобильный Vulkan / Adreno 1080p):</div>
+                <div class="pc-grid">
+                    <span class="pc-item"><span class="pc-tag">Switch:</span> ~7–10 мс • 60+ FPS</span>
+                    <span class="pc-item"><span class="pc-tag">Минимальные:</span> ~10–14 мс • 55–60 FPS</span>
+                    <span class="pc-item"><span class="pc-tag">Низкие:</span> ~15–22 мс • 45–60 FPS</span>
+                    <span class="pc-item"><span class="pc-tag">Средние:</span> ~23–32 мс • 30–45 FPS</span>
+                    <span class="pc-item"><span class="pc-tag">Высокие:</span> ~32–46 мс • 22–32 FPS</span>
+                    <span class="pc-item"><span class="pc-tag">Максимальные:</span> ~48–68 мс • 15–22 FPS</span>
+                </div>
+            </div>
+
+            <div class="opt-hdr">Экран, апскейлер и плавность</div>
+
+            <div class="opt" data-opt="r_upscaler" data-type="list"
+                 data-values="0|Выкл (Bilinear);6|Qualcomm SGSR v2 (Temporal);7|AMD FSR 2.2/3 (Temporal);8|NVIDIA NIS (Image Scaling);9|Magpie FSRCNNX (6-pass CNN);10|Magpie CuNNy2 VeryFast (CNN);11|Magpie Jinc2 (EWA AR);12|OptiScaler Output Scaling;1|AI Tensor SR (CoopMat/CNN);2|Qualcomm HW SR;3|Qualcomm SGSR v1;4|AMD FSR 1.0;5|AMD CAS"
+                 data-tip="Апскейлер изображения [Нагрузка GPU: 0.1–4.5 мс]"
+                 data-tip2="Выбор алгоритма масштабирования (не меняет разрешение рендера). Включает порты Magpie (FSRCNNX, CuNNy2, Jinc2) и OptiScaler (Kaiser/Magic)."
+                 data-val-tips="0|Выкл (Bilinear) [+0.0 мс]: простое растяжение без восстановления чёткости.;6|Qualcomm SGSR v2 (Temporal) [+0.6-1.0 мс]: временной апскейлер Qualcomm с Halton-джиттером, векторами движения и глубиной.;7|AMD FSR 2.2/3 (Temporal) [+0.8-1.3 мс]: порт временного апскейлера AMD FidelityFX (Lanczos2 + Catmull-Rom + YCoCg + RCAS).;8|NVIDIA NIS (Image Scaling) [+0.4-0.7 мс]: открытый апскейлер NVIDIA (4-направленное 6-tap масштабирование + NVSharpen).;9|Magpie FSRCNNX (6-pass CNN) [+3.0-5.5 мс]: прямой порт 6-проходной нейросети FSRCNNX_x2_8-0-4-1 из Blinue/Magpie с оригинальными весами + субпиксельный resolve.;10|Magpie CuNNy2 VeryFast (CNN) [+1.6-2.8 мс]: прямой порт 4-проходной нейросети CuNNy-veryfast-NVL из Blinue/Magpie (RGBA8 фичи + остаточный YUV resolve).;11|Magpie Jinc2 (EWA AR) [+0.6-1.0 мс]: порт 2-лепесткового кругового фильтра Jinc2 из Magpie с подавлением звона (Anti-Ringing).;12|OptiScaler Output Scaling [+0.4-0.8 мс]: порт ресемплеров OptiScaler OS_Common.h — Catmull-Rom (Fast), Magic Kernel (Bal), Kaiser-2 Bessel I0 (High/Ultra).;1|AI Tensor SR [+0.7-1.3 мс]: нейросеть на аппаратных тензорных ядрах Adreno 850 (VK_KHR_cooperative_matrix 64x16x16 FP16) или FP16 CNN.;2|Qualcomm HW SR [+0.2-0.4 мс]: аппаратный полифазный фильтр Adreno (VK_QCOM_image_processing) + RCAS.;3|Qualcomm SGSR v1 [+0.3-0.5 мс]: быстрый однопроходный пространственный апскейлер.;4|AMD FSR 1.0 [+0.4-0.6 мс]: классический пространственный апскейл EASU + RCAS.;5|AMD CAS [+0.1-0.2 мс]: контрастная резкость для нативного или близкого разрешения.">
+                <span class="lbl">Апскейлер</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_upscaler_quality" data-type="list"
+                 data-values="0|Быстрый (Fast);1|Баланс (Balanced);2|Высокий (High);3|Ультра (Ultra)"
+                 data-tip="Качество алгоритма апскейлера и FrameGen [Отдельно от разрешения!]"
+                 data-tip2="Управляет точностью фильтрации, слоями нейросети/тензорных ядер, Catmull-Rom историей, RCAS и точностью HW Optical Flow. Разрешение рендера НЕ меняет."
+                 data-val-tips="0|Быстрый (Fast) [минимум мс]: облегчённый 5-tap/1-слойный проход, без доп. RCAS, FAST-режим QCOM HW Optical Flow.;1|Баланс (Balanced): 3x3 фильтр + стандартная история + умеренный RCAS/NVSharpen + 2 слоя Tensor SR.;2|Высокий (High, по умолч.): Catmull-Rom история + полный RCAS/NVSharpen + 3x3 дилатация MV + MEDIUM HW Optical Flow.;3|Ультра (Ultra): точный Lanczos-2/Catmull-Rom, усиленный Tensor SR, строгий анти-ринг и SLOW (макс. точность) HW Optical Flow.">
+                <span class="lbl">Качество апскейла</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_render_scale" data-type="track" data-step="0.05" data-fmt="res"
+                 data-tip="Разрешение рендера [Отдельно от качества апскейлера!]"
+                 data-tip2="Внутреннее разрешение 3D-сцены (HUD всегда нативный). Квадратично влияет на время World/SSAO/GI/Vol: 80% = -36% пикселей, 70% = -51% пикселей.">
+                <span class="lbl">Разрешение рендера</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_upscaler_sharp" data-type="track" data-step="0.05"
+                 data-tip="Резкость апскейлера [Нагрузка GPU: нулевая]"
+                 data-tip2="Сила фильтра резкости после апскейла (0.3-0.6 оптимально). Слишком высокие значения (выше 0.8) добавляют звон и ореолы на листве.">
+                <span class="lbl">Резкость апскейлера</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_upscaler_sharp_mode" data-type="list"
+                 data-values="0|По умолчанию (встроенная);1|OptiScaler RCAS (универсальный);2|Magpie AdaptiveSharpen (25-tap)"
+                 data-tip="Пост-фильтр резкости (OptiScaler / Magpie) [Нагрузка GPU: 0.2–0.7 мс]"
+                 data-tip2="Позволяет применить универсальный OptiScaler RCAS или Magpie AdaptiveSharpen поверх ЛЮБОГО апскейлера (или нативного 100% рендера)."
+                 data-val-tips="0|По умолчанию [+0.0 мс]: используется встроенная резкость выбранного апскейлера.;1|OptiScaler RCAS [+0.2-0.3 мс]: универсальный AMD Robust Contrast Adaptive Sharpening поверх любого апскейлера (как в OptiScaler).;2|Magpie AdaptiveSharpen [+0.5-0.8 мс]: порт 25-tap адаптивного фильтра Bacondither из Magpie с tanh-подавлением ореолов.">
+                <span class="lbl">Фильтр резкости (Opti/Magpie)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_dlss_bias" data-type="track" data-min="0.0" data-max="1.5" data-step="0.1"
+                 data-tip="Смещение Mipmap LOD (OptiScaler) [Нагрузка GPU: ~0.0 мс]"
+                 data-tip2="Отрицательный Mip-LOD сдвиг текстур при масштабировании (0 = выкл, 1.0 = стандарт log2(render/display), 1.5 = макс. чёткость текстур).">
+                <span class="lbl">Mipmap LOD Bias (OptiScaler)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_upscaler_aa" data-type="list"
+                 data-values="0|Выкл;1|FXAA Fast;2|FXAA Ultra;3|SMAA 1x;4|TAA (YCoCg);5|DLAA (AI-AA)"
+                 data-tip="Сглаживание краёв [Нагрузка GPU: 0.2–1.6 мс]"
+                 data-tip2="Убирает «лесенки» на геометрии и листве (для SGSR v2 и FSR 2.2 временное сглаживание уже встроено)."
+                 data-val-tips="0|Выкл [+0.0 мс]: без доп. пост-сглаживания (рекомендуется для SGSR v2 / FSR 2.2).;1|FXAA Fast [+0.2 мс]: сверхбыстрое сглаживание краёв.;2|FXAA Ultra [+0.35 мс]: аккуратный FXAA с меньшим замыливанием.;3|SMAA 1x [+0.6 мс]: морфологическое сглаживание по контурам.;4|TAA YCoCg [+0.8 мс]: временное сглаживание для пространственных апскейлеров.;5|DLAA AI-AA [+1.3-1.8 мс]: тяжёлое нейросетевое сглаживание.">
+                <span class="lbl">Сглаживание</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_frame_gen" data-type="list"
+                 data-values="0|Выкл;3|2x Qualcomm HW OF (Adreno HW);4|2x AMD FSR 3 MV (Игровые вектора);1|2x Fast (Gradient GPU);2|2x Optical Flow (GPU шейдеры)"
+                 data-tip="Генерация кадров 2x [Сравнение аппаратных и векторных режимов]"
+                 data-tip2="Создаёт промежуточные кадры для 90-165 Гц экранов. В подробном FPS HUD видна точная цена FG в мс."
+                 data-val-tips="0|Выкл [+0.0 мс]: минимальная задержка ввода, только нативные кадры.;3|2x Qualcomm HW Optical Flow [+0.7-1.1 мс, 0% CPU]: аппаратный блок оптического потока Adreno 8xx (VK_NV_optical_flow, 8x8 субпиксельный трекинг до ±64 px вне шейдерных ALU!).;4|2x AMD FSR 3 Hybrid MV [+0.25-0.45 мс, 0% CPU]: самый лёгкий и чёткий режим — берёт готовые игровые векторы движения OGSR без поиска оптического потока!;1|2x Fast Gradient [+1.0-1.4 мс]: простая 1-проходная градиентная интерполяция на GPU-шейдерах.;2|2x Optical Flow GPU [+1.8-2.8 мс]: 2-проходный блочный поиск в шейдерах GPU (дороже аппаратного QCOM HW OF).">
+                <span class="lbl">Генерация кадров</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_fg_hudfix" data-type="check"
+                 data-tip="OptiFG HUD-less (OptiScaler HUDfix) [Нагрузка GPU: ~0.2 мс]"
+                 data-tip2="Генерирует промежуточный 3D-кадр ДО отрисовки интерфейса, а HUD/прицел/миникарту накладывает отдельно поверх обоих кадров — полностью убирает артефакты и размазывание UI!">
+                <span class="lbl">OptiFG HUD-less (без артефактов UI)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_fps_hud" data-type="list"
+                 data-values="0|Выкл;1|Компактный;2|Подробный (GPU)"
+                 data-tip="Счётчик FPS и телеметрия GPU [Нагрузка: ~0.1 мс]"
+                 data-tip2="Компактный показывает FPS и время кадра. Подробный выводит график фреймтайма, разрешение, апскейлер и разбивку мс по World/Shad/GI/SSAO/Vol/Grs/Post.">
+                <span class="lbl">Счётчик FPS</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_fps_lock" data-type="list"
+                 data-tip="Ограничение частоты кадров [Снижает нагрев и троттлинг]"
+                 data-tip2="Ограничивает максимум FPS. Полезно зафиксировать 60 FPS на 120-165 Гц экранах для стабильного фреймтайма и меньшего нагрева батареи.">
+                <span class="lbl">Лимит FPS</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="rs_v_sync" data-type="check"
+                 data-tip="Вертикальная синхронизация [Убирает разрывы, +задержка]"
+                 data-tip2="Синхронизирует вывод кадров с обновлением экрана. На Android с MAILBOX обычно лучше держать выключенной для минимального инпут-лага.">
+                <span class="lbl">Вертикальная синхронизация</span><span class="ctl"/>
+            </div>
+
+            <div class="opt-hdr">Основные эффекты графики</div>
+
+            <div class="opt" data-opt="r_shadows" data-type="list" data-preset="1"
+                 data-values="Off|Выкл;Low|Низкие;Medium|Средние;High|Высокие;Ultra|Ультра"
+                 data-tip="Качество теней VSM [Нагрузка GPU: 0–9 мс]"
+                 data-tip2="Управляет качеством фильтрации, детализацией VSM, тенями от травы и колыханием крон."
+                 data-val-tips="Off|Тени Выкл [~0 мс]: динамические тени солнца отключены (остаются запечённые лайтмапы).;Low|Тени Низкие [~1.2-2.2 мс GPU]: VSM 3x3 PCF (15.6 мм), без теней травы, статичные кроны. Лучший выбор для 60 FPS.;Medium|Тени Средние [~2.5-4.0 мс GPU]: мягкие PCSS 4 (12.7 мм), ближние кроны с ветром (16 м), без теней травы.;High|Тени Высокие [~4.5-6.5 мс GPU]: мягкие PCSS 8 (10.7 мм), ближние кроны (20 м) + тени травы (16 м) + фонарик.;Ultra|Тени Ультра [~7.0-10.0 мс GPU]: широкие PCSS 10 (8.8 мм), кроны 28 м, тени травы 22 м, NPC 60 м.">
+                <span class="lbl">Качество теней (VSM)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_gi" data-type="list"
+                 data-values="off|Выкл;1|Уровень 1 (Зонды DDGI);2|Уровень 2 (+Final Gather);3|Уровень 3 (Полный GI)"
+                 data-tip="Глобальное освещение GI [Очень высокая нагрузка: 0–12 мс GPU]"
+                 data-tip2="Динамические переотражения света в реальном времени (DDGI + Final Gather + World Radiance Cache)."
+                 data-val-tips="off|GI Выкл [0 мс GPU]: классическое освещение + запечённые лайтмапы. Максимальный FPS (рекомендуется для 60 FPS).;1|GI 1 — Зонды DDGI [+3.0-5.0 мс GPU]: мягкий рассеянный свет от неба и солнца через объёмные зонды.;2|GI 2 — +Final Gather [+7.5-11.0 мс GPU]: попиксельный сбор переотражений с высокой точностью, высокая нагрузка.;3|GI 3 — Полный GI [+9.0-13.0 мс GPU]: зонды + Final Gather + мировой кэш яркости (правильный свет в помещениях и окнах).">
+                <span class="lbl">Глобальное освещение (GI)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_ssao" data-type="check"
+                 data-tip="SSAO затенение (GTAO) [Нагрузка GPU: ~1.2–2.2 мс]"
+                 data-tip2="Добавляет контактное затенение в углах, стыках стен, под кустами и мебелью. Значительно повышает глубину и объём картинки.">
+                <span class="lbl">SSAO затенение (GTAO)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r2_ssao" data-type="list"
+                 data-values="st_opt_low|Низкое;st_opt_medium|Среднее;st_opt_high|Высокое"
+                 data-tip="Качество SSAO [Нагрузка GPU: ~0.8 / 1.5 / 2.5 мс]"
+                 data-tip2="Число направлений и шагов расчёта GTAO. «Низкое» с временным сглаживанием выглядит чисто и стоит вдвое дешевле «Высокого».">
+                <span class="lbl">Качество SSAO</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vol" data-type="check"
+                 data-tip="Объёмный свет и туман (Froxels) [Нагрузка GPU: ~3.5–5.5 мс]"
+                 data-tip2="Волюметрические лучи солнца, объёмный туман и свет от ламп в 3D-сетке. Красиво на рассвете и в лесу, но заметно грузит GPU.">
+                <span class="lbl">Объёмный свет (Froxels)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_clouds" data-type="check"
+                 data-tip="Облака на небе [Нагрузка GPU: ~0.6–1.8 мс]"
+                 data-tip2="Динамический слой облаков и освещение неба. Отключение даёт небольшой прирост FPS без сильной потери атмосферы.">
+                <span class="lbl">Динамические облака</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="rs_vis_distance" data-type="track" data-min="0.4" data-max="6.0" data-step="0.2"
+                 data-tip="Дальность видимости [Нагрузка CPU + GPU: высокая]"
+                 data-tip2="Множитель дальней плоскости отсечения мира (база ~400 м). Выше 2.5 сильно увеличивает число объектов, деревьев и кастеров теней.">
+                <span class="lbl">Дальность видимости</span><span class="ctl"/>
+            </div>
+        </div>
+
+        <!-- ==================== ADVANCED VIDEO ==================== -->
+        <div id="page-video-adv" class="opt-page scroll">
+            <div class="opt-hdr">Тени (VSM и источники света)</div>
+
+            <div class="opt" data-opt="r_sun_shadows" data-type="check"
+                 data-tip="Тени от солнца [Нагрузка GPU: 1.5–9 мс]"
+                 data-tip2="Полное включение/отключение всех динамических солнечных теней (и VSM, и каскадов).">
+                <span class="lbl">Тени от солнца</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vsm" data-type="check"
+                 data-tip="Виртуальные карты теней (VSM) [Нагрузка GPU: 1.2–8 мс]"
+                 data-tip2="Современная клипмап-система теней 4096×4096 с кэшированием страниц. При отключении используются классические каскады.">
+                <span class="lbl">Виртуальные тени (VSM)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vsm_soft" data-type="list"
+                 data-values="0|Выкл (3x3 PCF чёткие);4|PCSS 4 (лёгкие);8|PCSS 8 (средние);12|PCSS 12 (мягкие);16|PCSS 16 (ультра)"
+                 data-tip="Мягкость теней PCSS [Нагрузка GPU: 0.4–3.5 мс]"
+                 data-tip2="Физически корректная полутень (жёсткая у основания, мягкая вдали). 0 = быстрый 3x3 PCF (лучше для 60 FPS), 4-8 = плавные мягкие тени.">
+                <span class="lbl">Мягкие тени (PCSS)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vsm_base" data-type="track" data-min="16" data-max="64" data-step="4"
+                 data-tip="Размер ближнего уровня VSM [Нагрузка GPU: средняя]"
+                 data-tip2="Охват ближней зоны L0 в метрах (меньше = мельче тексель и чётче тени, но больше страниц перерисовывается). 64м = 15.6мм (быстро), 44м = 10.7мм, 24м = 5.9мм.">
+                <span class="lbl">Охват L0 VSM (меньше = чётче)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vsm_temporal" data-type="check"
+                 data-tip="Временное сглаживание теней [Нагрузка GPU: ~0.2 мс]"
+                 data-tip2="Накапливает и сглаживает края теней VSM между кадрами (TAA для теней). Убирает «ползающую лесенку» и шум PCSS.">
+                <span class="lbl">Сглаживание теней (TAA)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vsm_tree_wind" data-type="check"
+                 data-tip="Живые тени ближних деревьев [Нагрузка GPU: ~1.0–3.0 мс]"
+                 data-tip2="Перерисовывает тени ближайших деревьев каждый кадр с учётом ветра. При отключении тени деревьев кэшируются статически (большая экономия GPU).">
+                <span class="lbl">Динамические тени деревьев</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vsm_tree_wind_dist" data-type="track" data-min="8" data-max="80" data-step="4"
+                 data-tip="Радиус живых теней деревьев [Нагрузка GPU: средняя]"
+                 data-tip2="Расстояние (м), в пределах которого кроны деревьев обновляют тень каждый кадр. 12-20 м — оптимум для мобильного GPU.">
+                <span class="lbl">Радиус живых теней деревьев (м)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vsm_tree_hull" data-type="list"
+                 data-values="0|Полные кроны (тяжело);1|Упрощённые дальние;2|Упрощённые все (быстро)"
+                 data-tip="Упрощение крон в тенях (Hull LOD) [Нагрузка GPU: 0.5–3.0 мс]"
+                 data-tip2="Заменяет альфа-листву на плотные 3D-оболочки при отрисовке теней. Режим 1 сохраняет узор листьев вблизи, режим 2 даёт максимум FPS в лесу.">
+                <span class="lbl">Геометрия теней крон</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vsm_grass" data-type="check"
+                 data-tip="Тени от травы в VSM [Нагрузка GPU: ~1.0–2.5 мс]"
+                 data-tip2="Трава и кусты отбрасывают тени на землю. Красиво вблизи, но сильно увеличивает fillrate динамического атласа теней.">
+                <span class="lbl">Тени от травы (VSM)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vsm_grass_dist" data-type="track" data-min="4" data-max="40" data-step="2"
+                 data-tip="Дальность теней от травы [Нагрузка GPU: средняя]"
+                 data-tip2="Дистанция вокруг камеры (м), на которой трава отбрасывает тень в атлас VSM. Выше 20 м заметно нагружает GPU.">
+                <span class="lbl">Дальность теней травы (м)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vsm_npc_dist" data-type="track" data-min="0" data-max="150" data-step="5"
+                 data-tip="Дальность теней от NPC [Нагрузка GPU: низкая]"
+                 data-tip2="Максимальная дистанция (м), на которой сталкеры и мутанты отбрасывают динамическую тень в VSM (30-50 м оптимально).">
+                <span class="lbl">Дальность теней NPC (м)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vsm_at" data-type="check"
+                 data-tip="Альфа-тени решёток и заборов [Нагрузка GPU: ~0.3–0.8 мс]"
+                 data-tip2="Пропускает свет сквозь сетку-рабицу, решётки и дырявые заборы в тенях VSM. Отключение ускоряет перерисовку статических теней.">
+                <span class="lbl">Тени сквозь сетки/заборы</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vsm_mark_half" data-type="check"
+                 data-tip="Половинная разметка страниц VSM [Экономия ~0.15 мс]"
+                 data-tip2="Ищет нужные страницы теней в 1/4 пикселей. Выкл = полная точность на краях и отсутствие пропусков при движении.">
+                <span class="lbl">Ускоренная разметка VSM (1/2)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vsm_cache_refresh" data-type="track" data-int="1" data-min="4" data-max="48" data-step="4"
+                 data-tip="Период обновления кэша теней [Баланс скорости/плавности]"
+                 data-tip2="За сколько тиков обновляются кэшированные страницы при движении солнца. 16-24 — оптимальный баланс без квадратных швов и без лагов.">
+                <span class="lbl">Период обновления кэша VSM</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_capsule_shadow" data-type="track" data-step="0.1"
+                 data-tip="Капсульные мягкие тени NPC [Нагрузка GPU: ~0.2 мс]"
+                 data-tip2="Добавляет мягкое контактное затенение под персонажами в тени и в помещениях, чтобы NPC не выглядели «парящими».">
+                <span class="lbl">Контактные тени NPC</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_flash_shadow" data-type="check"
+                 data-tip="Тени от фонарика [Нагрузка GPU: ~0.4–1.0 мс ночью]"
+                 data-tip2="Включает динамические тени от налобного фонаря игрока и NPC. Работает только при включённом фонаре.">
+                <span class="lbl">Тени от фонарика</span><span class="ctl"/>
+            </div>
+
+            <div class="opt-hdr">Освещение, GI и затенение</div>
+
+            <div class="opt" data-opt="r_ssao_strength" data-type="track" data-min="0" data-max="3.5" data-step="0.1"
+                 data-tip="Сила затенения SSAO [Нагрузка GPU: нулевая]"
+                 data-tip2="Контрастность теней в углах и стыках (1.5-2.0 — естественно, выше 2.5 — более глубокий контраст).">
+                <span class="lbl">Сила SSAO</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_ssao_temporal" data-type="track" data-min="0" data-max="0.95" data-step="0.05"
+                 data-tip="Временная стабилизация SSAO [Нагрузка GPU: ~0.15 мс]"
+                 data-tip2="Сглаживает зернистость SSAO между кадрами (0.8-0.9 рекомендовано). 0 = отключить накопление.">
+                <span class="lbl">Стабилизация SSAO</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_ssil" data-type="check"
+                 data-tip="Экранное непрямое освещение SSIL [Нагрузка GPU: ~0.5–1.0 мс]"
+                 data-tip2="Добавляет цветовые рефлексы от освещённых поверхностей (работает поверх SSAO). Оживляет интерьеры и фасады.">
+                <span class="lbl">Экранные рефлексы (SSIL)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_ssil_strength" data-type="track" data-min="0" data-max="3.0" data-step="0.1"
+                 data-tip="Интенсивность рефлексов SSIL [Нагрузка GPU: нулевая]"
+                 data-tip2="Яркость цветных переотражений SSIL (0.5-0.8 оптимально).">
+                <span class="lbl">Сила SSIL</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_ddgi_rays" data-type="track" data-int="1" data-min="8" data-max="64" data-step="8"
+                 data-tip="Лучи зондов DDGI [Нагрузка GPU: высокая при GI 1+]"
+                 data-tip2="Количество трассируемых лучей на один зонд глобального освещения. 16-24 достаточно на мобильном, 64 — максимум качества.">
+                <span class="lbl">Лучи зондов GI (DDGI)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_gather_rays" data-type="track" data-int="1" data-min="1" data-max="8" data-step="1"
+                 data-tip="Лучи Final Gather GI [Очень высокая нагрузка при GI 2+]"
+                 data-tip2="Число лучей сбора освещения на пиксель. 1-2 луча — минимум шума с TAA, 4-8 резко повышают нагрузку GPU.">
+                <span class="lbl">Лучи сбора GI (Gather)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_ibl" data-type="check"
+                 data-tip="Отражения неба IBL [Нагрузка GPU: ~0.4–0.8 мс]"
+                 data-tip2="Освещение металлических и блестящих поверхностей картой окружения неба.">
+                <span class="lbl">Отражения неба (IBL)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_sky_sh" data-type="check"
+                 data-tip="Направленный свет неба (Sky SH) [Нагрузка GPU: ~0.2 мс]"
+                 data-tip2="Учитывает цвет неба с разных сторон горизонта для более естественного освещения теней.">
+                <span class="lbl">Свет полусферы неба (Sky SH)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_spec_occ" data-type="track" data-step="0.1"
+                 data-tip="Затенение бликов [Нагрузка GPU: низкая]"
+                 data-tip2="Гасит лишние блики неба в тёмных углах и под навесами (0.5-1.0 рекомендовано).">
+                <span class="lbl">Затенение бликов (Spec Occ)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_blm" data-type="track" data-min="0" data-max="1.6" data-step="0.1"
+                 data-tip="Свечение Bloom [Нагрузка GPU: ~0.3 мс]"
+                 data-tip2="Мягкое свечение вокруг ярких ламп, аномалий, костров и солнца. 0 = выключить свечение.">
+                <span class="lbl">Свечение (Bloom)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_flashlight_glow" data-type="track" data-min="0" data-max="5.0" data-step="0.2"
+                 data-tip="Ореол фонарей NPC [Нагрузка GPU: нулевая]"
+                 data-tip2="Яркость светового ореола, когда фонарь светит в сторону камеры.">
+                <span class="lbl">Ореол фонарей</span><span class="ctl"/>
+            </div>
+
+            <div class="opt-hdr">Атмосфера, туман, дождь и вода</div>
+
+            <div class="opt" data-opt="r_vol_intensity" data-type="track" data-min="0" data-max="6.0" data-step="0.2"
+                 data-tip="Яркость объёмного света [Нагрузка GPU: нулевая]"
+                 data-tip2="Управляет выразительностью лучей солнца и объёмного тумана при включённом r_vol.">
+                <span class="lbl">Интенсивность объёмного света</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vol_smoke" data-type="track" data-min="0" data-max="4.0" data-step="0.2"
+                 data-tip="Объёмный дым [Нагрузка GPU: ~0.5–1.5 мс при r_vol]"
+                 data-tip2="Подсветка дыма от костров и выстрелов в объёмной сетке. 0 = отключить.">
+                <span class="lbl">Объёмный дым</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vol_mist" data-type="track" data-min="0" data-max="2.0" data-step="0.1"
+                 data-tip="Приземный туман [Нагрузка GPU: ~0.3–0.8 мс при r_vol]"
+                 data-tip2="Плотность стелющегося тумана над землёй и болотами в ранние утренние часы.">
+                <span class="lbl">Приземный туман</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_light_cones" data-type="list"
+                 data-values="0|Выкл;1|Вкл"
+                 data-tip="Объёмные конусы света [Нагрузка GPU: ~0.4–1.2 мс]"
+                 data-tip2="Видимые лучи света от прожекторов, ламп и фонарей в воздухе.">
+                <span class="lbl">Лучи прожекторов и ламп</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_clouds_vol" data-type="check"
+                 data-tip="Объёмные 3D-облака [Нагрузка GPU: ~1.0–2.5 мс]"
+                 data-tip2="Трассируемые объёмные облака вместо плоского слоя. Очень красиво, но требует запас GPU.">
+                <span class="lbl">Объёмные 3D-облака</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_clouds_steps" data-type="track" data-int="1" data-min="16" data-max="96" data-step="8"
+                 data-tip="Шаги трассировки облаков [Нагрузка GPU: линейная]"
+                 data-tip2="Точность объёмных облаков (16-24 быстро, 48-64 чисто и мягко).">
+                <span class="lbl">Детализация облаков (шаги)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_fog_dist" data-type="track" data-min="0" data-max="6.0" data-step="0.2"
+                 data-tip="Дальность тумана [Нагрузка GPU: нулевая]"
+                 data-tip2="Множитель дистанции атмосферного тумана (0 = без тумана, 1 = по погоде, 2-4 = более прозрачный воздух).">
+                <span class="lbl">Дальность тумана</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_rain" data-type="check"
+                 data-tip="Эффекты дождя и молний [Нагрузка CPU/GPU: ~0.4–1.0 мс в дождь]"
+                 data-tip2="Отрисовка капель дождя, всплесков на поверхностях и вспышек молний.">
+                <span class="lbl">Дождь и молнии</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_rain_drops" data-type="track" data-int="1" data-min="200" data-max="2400" data-step="200"
+                 data-tip="Количество капель дождя [Нагрузка CPU: низкая–средняя]"
+                 data-tip2="Максимум одновременных капель в ливень (600-1000 оптимально для смартфонов).">
+                <span class="lbl">Плотность капель дождя</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_wtr" data-type="check"
+                 data-tip="Отрисовка воды [Нагрузка GPU: 0.5–3.0 мс у водоёмов]"
+                 data-tip2="Главный переключатель шейдера воды на локациях с водоёмами.">
+                <span class="lbl">Вода</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_wtr_lean" data-type="check"
+                 data-tip="Облегчённая вода (Switch) [Экономия 1.5–3.0 мс у воды]"
+                 data-tip2="Быстрый шейдер воды без тяжёлого преломления и каустик — сохраняет 60 FPS возле озёр и рек.">
+                <span class="lbl">Облегчённая вода</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_wtr_tess" data-type="track" data-min="0" data-max="64" data-step="8"
+                 data-tip="Тесселяция волн воды [Нагрузка GPU: ~0.5–1.5 мс у воды]"
+                 data-tip2="Геометрическая детализация 3D-волн. 0-8 = быстро для 60 FPS, 32-64 = плавные объёмные волны.">
+                <span class="lbl">Тесселяция воды</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_wtr_refl" data-type="track" data-min="0" data-max="2.0" data-step="0.1"
+                 data-tip="Отражения на воде [Нагрузка GPU: ~0.3–1.0 мс у воды]"
+                 data-tip2="Интенсивность отражений неба и берега на водной глади (0 = выкл).">
+                <span class="lbl">Отражения воды</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_wtr_caustic" data-type="track" data-min="0" data-max="2.0" data-step="0.1"
+                 data-tip="Подводные каустики [Нагрузка GPU: ~0.2–0.5 мс у воды]"
+                 data-tip2="Солнечные блики-сетка на дне мелководья (0 = выкл).">
+                <span class="lbl">Каустики на дне</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_wtr_sim" data-type="check"
+                 data-tip="Интерактивная рябь на воде [Нагрузка GPU: ~0.4–0.8 мс]"
+                 data-tip2="Расходящиеся круги от шагов и попаданий в воду.">
+                <span class="lbl">Симуляция ряби воды</span><span class="ctl"/>
+            </div>
+
+            <div class="opt-hdr">Поверхности, лужи и оптимизация GPU</div>
+
+            <div class="opt" data-opt="r_pom" data-type="check"
+                 data-tip="Объёмный рельеф стен (POM) [Нагрузка GPU: ~0.8–2.0 мс]"
+                 data-tip2="Parallax Occlusion Mapping — придаёт кирпичу, доскам и бетону настоящий 3D-объём глубины.">
+                <span class="lbl">Рельеф поверхностей (POM)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_pom_steps" data-type="track" data-min="8" data-max="40" data-step="4"
+                 data-tip="Качество шагов POM [Нагрузка GPU: средняя при r_pom]"
+                 data-tip2="Точность смещения рельефа (8-16 быстро, 24-32 без слоёв под острым углом).">
+                <span class="lbl">Шаги рельефа POM</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_pom_terrain" data-type="check"
+                 data-tip="Рельеф POM на земле [Нагрузка GPU: ~1.0–2.5 мс]"
+                 data-tip2="Включает объёмный рельеф на грунте и асфальте. Высокая нагрузка на пиксельный шейдер земли.">
+                <span class="lbl">POM на террейне (земле)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_bump" data-type="track" data-step="0.1"
+                 data-tip="Карты нормалей (Bump) [Нагрузка GPU: ~0.3–0.6 мс]"
+                 data-tip2="Сила микрорельефа на текстурах стен и объектов (1.0 стандарт, 0 = плоские текстуры).">
+                <span class="lbl">Сила рельефа (Bump)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_terrain_detail_dist" data-type="track" data-min="30" data-max="260" data-step="10"
+                 data-tip="Дальность деталей террейна [Нагрузка GPU: ~0.4–1.2 мс]"
+                 data-tip2="Расстояние (м), до которого на земле рисуются детальные текстуры, нормали и блеск.">
+                <span class="lbl">Дальность деталей земли (м)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_wet_dist" data-type="track" data-min="20" data-max="260" data-step="20"
+                 data-tip="Дальность мокрых поверхностей [Нагрузка GPU: ~0.2–0.6 мс]"
+                 data-tip2="Радиус отображения эффекта намокания асфальта и стен во время дождя.">
+                <span class="lbl">Дальность намокания (м)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_wet_refl" data-type="track" data-min="0" data-max="2.0" data-step="0.1"
+                 data-tip="Отражения мокрых дорог и луж [Нагрузка GPU: ~0.4–1.2 мс]"
+                 data-tip2="Яркость отражений в лужах и на мокром асфальте (0 = отключить для экономии GPU).">
+                <span class="lbl">Отражения в лужах</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_puddle_level" data-type="track" data-step="0.1"
+                 data-tip="Уровень и площадь луж [Нагрузка GPU: низкая]"
+                 data-tip2="Сколько луж образуется на дорогах и земле во время дождя (0 = без луж).">
+                <span class="lbl">Количество луж</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r__tf_aniso" data-type="track" data-int="1" data-step="1"
+                 data-tip="Анизотропная фильтрация [Нагрузка GPU: ~0.1–0.4 мс]"
+                 data-tip2="Чёткость дорог, пола и стен под острым углом. 4x–8x дают почти идеальную чёткость почти бесплатно на Adreno.">
+                <span class="lbl">Анизотропная фильтрация</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r__geometry_lod" data-type="track" data-step="0.1"
+                 data-tip="Детализация 3D-моделей (LOD) [Нагрузка CPU+GPU: низкая–средняя]"
+                 data-tip2="Чем выше значение, тем дальше модели сохраняют высокую полигональность.">
+                <span class="lbl">Детализация геометрии (LOD)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vrs" data-type="list"
+                 data-values="0|Выкл (натив 1x1);1|Адаптивный (по дистанции);2|Агрессивный (макс. FPS)"
+                 data-tip="Аппаратный VRS (Variable Rate Shading) [Экономия 1.0–3.0 мс GPU]"
+                 data-tip2="Снижает частоту фрагментного шейдера до 2x2 на дальних и периферийных объектах, оставляя центр чётким. Режим 1 почти незаметен и ускоряет рендер.">
+                <span class="lbl">Аппаратный VRS шейдинг</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vrs_near" data-type="track" data-min="6" data-max="60" data-step="2"
+                 data-tip="Ближняя дистанция VRS [Влияет на чёткость вблизи]"
+                 data-tip2="Расстояние (м), ближе которого VRS всегда рисует в полном качестве 1x1 (12-18 м оптимально).">
+                <span class="lbl">Начало VRS (м)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vrs_far" data-type="track" data-min="16" data-max="120" data-step="4"
+                 data-tip="Дальняя дистанция VRS [Влияет на экономию GPU вдали]"
+                 data-tip2="Расстояние (м), дальше которого включается максимальное ускорение VRS 2x2 (30-45 м оптимально).">
+                <span class="lbl">Полный VRS вдали (м)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_hzb_cull" data-type="check"
+                 data-tip="Hi-Z отсечение скрытых объектов [Оптимизация GPU]"
+                 data-tip2="Отбрасывает объекты за стенами и холмами на GPU. Рекомендуется всегда держать включённым.">
+                <span class="lbl">Hi-Z отсечение мира</span><span class="ctl"/>
+            </div>
+
+            <div class="opt-hdr">Трава, деревья и ветер</div>
+
+            <div class="opt" data-opt="r__detail_density" data-type="track" data-step="0.05"
+                 data-tip="Плотность травы [Высокая нагрузка GPU: 1.0–3.5 мс]"
+                 data-tip2="Шаг сетки травы: МЕНЬШЕ = ГУЩЕ трава (0.2 макс., 0.5-0.65 баланс 60 FPS, 0.9 редкая). Сильно влияет на fillrate.">
+                <span class="lbl">Шаг травы (меньше = гуще)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r__detail_radius" data-type="track" data-int="1" data-min="30" data-max="160" data-step="10"
+                 data-tip="Дальность отрисовки травы [Высокая нагрузка GPU: 0.8–3.0 мс]"
+                 data-tip2="Радиус вокруг игрока (м). Площадь растёт квадратично: 55-75 м оптимально для 60 FPS, выше 100 м сильно нагружает GPU.">
+                <span class="lbl">Дальность травы (м)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r__detail_scale" data-type="track" data-step="0.05"
+                 data-tip="Высота травы [Нагрузка GPU: низкая]"
+                 data-tip2="Масштаб высоты травы и кустиков (0.8-1.1 естественно). Более высокая трава перекрывает больше пикселей экрана.">
+                <span class="lbl">Высота травы</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_grass_aref" data-type="track" data-min="0.1" data-max="0.85" data-step="0.05"
+                 data-tip="Обрезка прозрачности травы [Нагрузка GPU: низкая–средняя]"
+                 data-tip2="Порог альфа-теста листвы травы (0.35-0.55 баланс). Выше = тоньше пучки, меньше перерисовки пикселей.">
+                <span class="lbl">Альфа-порог травы</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_tree_dist" data-type="track" data-min="40" data-max="500" data-step="20"
+                 data-tip="Дальность 3D-деревьев [Нагрузка GPU: ~0.5–2.5 мс]"
+                 data-tip2="Дистанция (м), на которой 3D-деревья переходят в лёгкие билборды (150-250 м оптимально).">
+                <span class="lbl">Дальность 3D-деревьев (м)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_tree_shade_dist" data-type="track" data-min="20" data-max="300" data-step="20"
+                 data-tip="Дальность полного освещения крон [Нагрузка GPU: ~0.4–1.5 мс]"
+                 data-tip2="За этой дистанцией листва переходит на упрощённый шейдер без SSIL и намокания (60-120 м оптимально).">
+                <span class="lbl">Дальность шейдера крон (м)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_tree_hzb" data-type="check"
+                 data-tip="Hi-Z отсечение деревьев [Оптимизация GPU]"
+                 data-tip2="Не рисует деревья, полностью скрытые зданиями и рельефом. Рекомендуется держать включённым.">
+                <span class="lbl">Hi-Z отсечение деревьев</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_wind_tree_bend" data-type="track" data-min="0" data-max="0.5" data-step="0.02"
+                 data-tip="Раскачивание стволов ветром [Нагрузка GPU: нулевая]"
+                 data-tip2="Амплитуда наклона деревьев (0.08-0.12 естественно, 0 = неподвижные стволы).">
+                <span class="lbl">Сила наклона деревьев</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_wind_tree_flutter" data-type="track" data-min="0" data-max="3.0" data-step="0.1"
+                 data-tip="Колыхание листвы ветром [Нагрузка GPU: нулевая]"
+                 data-tip2="Амплитуда дрожания веток и листьев (0.6-1.0 мягкий ветер, выше 2.0 сильный порывистый ветер).">
+                <span class="lbl">Колыхание листвы</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_wind_tree_anim" data-type="track" data-min="0" data-max="15.0" data-step="0.5"
+                 data-tip="Скорость анимации ветра [Нагрузка GPU: нулевая]"
+                 data-tip2="Частота колыхания ветвей деревьев (5-7 спокойно и естественно).">
+                <span class="lbl">Скорость ветра крон</span><span class="ctl"/>
+            </div>
+
+            <div class="opt-hdr">Камера, интерфейс и система</div>
+
+            <div class="opt" data-opt="fov" data-type="track" data-min="55" data-max="110" data-step="2" data-cond="ingame"
+                 data-tip="Угол обзора (FOV) [Нагрузка GPU: ~5–12% при высоком FOV]"
+                 data-tip2="Поле зрения камеры в градусах (70-85 удобно для смартфона). Высокий FOV показывает больше объектов в кадре.">
+                <span class="lbl">Угол обзора (FOV)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="hud_fov" data-type="track" data-min="0.3" data-max="0.85" data-step="0.05" data-cond="ingame"
+                 data-tip="FOV оружия и рук [Нагрузка GPU: нулевая]"
+                 data-tip2="Отдаление модели оружия от камеры (0.45-0.65 стандарт).">
+                <span class="lbl">FOV оружия (HUD)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="ui_scale" data-type="track" data-min="0" data-max="2.0" data-step="0.05"
+                 data-tip="Масштаб интерфейса [Нагрузка: нулевая]"
+                 data-tip2="Размер HUD и меню (0 = автоматический подбор под DPI экрана).">
+                <span class="lbl">Масштаб интерфейса (0 = авто)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_dither" data-type="track" data-min="0" data-max="2.0" data-step="0.2"
+                 data-tip="Дизеринг градиентов [Нагрузка GPU: нулевая]"
+                 data-tip2="Убирает ступенчатые полосы (бандинг) на ночном небе и в тумане (1.0 рекомендовано).">
+                <span class="lbl">Дизеринг (убирает полосы)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_txstream" data-type="check"
+                 data-tip="Потоковая подгрузка текстур [Экономия ОЗУ/VRAM]"
+                 data-tip2="Загружает мип-уровни текстур по мере приближения, предотвращая нехватку памяти на больших локациях.">
+                <span class="lbl">Стриминг текстур</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_gpu_particles" data-type="check"
+                 data-tip="GPU-частицы [Нагрузка GPU: ~0.3–1.0 мс]"
+                 data-tip2="Переносит симуляцию части эффектов (искры, дым, аномалии) на GPU.">
+                <span class="lbl">GPU-частицы</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_profiler" data-type="list"
+                 data-values="0|Выкл;1|Базовый (лог);2|Подробный (подзоны)"
+                 data-tip="Профайлер GPU в лог [Нагрузка CPU: ~0.1–0.3 мс]"
+                 data-tip2="Пишет подробные тайминги всех проходов Vulkan в файл лога. В обычной игре лучше держать выключенным.">
+                <span class="lbl">Лог GPU-профайлера</span><span class="ctl"/>
+            </div>
+        </div>
+
+        <!-- ==================== SOUND ==================== -->
+        <div id="page-sound" class="opt-page scroll">
+            <div class="opt-hdr">Громкость и эффекты OpenAL</div>
+
+            <div class="opt" data-opt="snd_volume_eff" data-type="track" data-step="0.05"
+                 data-tip="Громкость эффектов [Нагрузка: нулевая]"
+                 data-tip2="Общая громкость выстрелов, шагов, диалогов, ветра и окружающего мира.">
+                <span class="lbl">Громкость эффектов</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="snd_volume_music" data-type="track" data-step="0.05"
+                 data-tip="Громкость музыки [Нагрузка: нулевая]"
+                 data-tip2="Громкость фонового саундтрека в меню и на локациях.">
+                <span class="lbl">Громкость музыки</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="snd_efx" data-type="check"
+                 data-tip="EFX реверберация [Нагрузка CPU: ~0.4–1.0 мс]"
+                 data-tip2="Программная реверберация (эхо помещений и подземелий через OpenAL Soft). Выкл = чистый звук без гула и эха.">
+                <span class="lbl">EFX реверберация (эхо)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="snd_hrtf" data-type="list"
+                 data-values="0|Выкл;1|Вкл (наушники);2|Авто"
+                 data-tip="Бинауральный 3D-звук HRTF [Нагрузка CPU: ~0.2 мс]"
+                 data-tip2="Объёмное позиционирование источников звука для наушников (точно слышно направление сзади/сверху).">
+                <span class="lbl">3D-звук (HRTF)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="snd_occ_mode" data-type="list"
+                 data-values="0|Простое (1 луч);1|Физическое (материалы + фильтр)"
+                 data-tip="Заглушение звука стенами [Нагрузка CPU: ~0.2–0.6 мс]"
+                 data-tip2="Приглушает звуки за препятствиями. Физический режим учитывает материал стен и срезает высокие частоты.">
+                <span class="lbl">Окклюзия звука за стенами</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="snd_prop" data-type="check"
+                 data-tip="Распространение звука вокруг углов [Нагрузка CPU: ~0.3 мс]"
+                 data-tip2="Звук огибает дверные проёмы и коридоры по AI-сетке вместо прохождения напрямую через бетон.">
+                <span class="lbl">Огибание препятствий звуком</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="snd_hdr" data-type="track" data-step="0.1"
+                 data-tip="Динамический диапазон HDR [Нагрузка: нулевая]"
+                 data-tip2="Приглушает фоновый шум во время громких выстрелов и взрывов (0 = выкл, 0.5-0.8 реалистичный удар).">
+                <span class="lbl">Аудио-HDR (динамика выстрелов)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="snd_voices" data-type="track" data-int="1" data-min="16" data-max="128" data-step="8"
+                 data-tip="Максимум активных голосов [Нагрузка CPU: низкая]"
+                 data-tip2="Сколько звуков микшируется одновременно (32-64 оптимально для смартфона; выше полезно в больших перестрелках).">
+                <span class="lbl">Одновременные голоса звука</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="snd_targets" data-type="track" data-int="1" data-min="128" data-max="512" data-step="64"
+                 data-tip="Каналы OpenAL [Нагрузка CPU/RAM: низкая]"
+                 data-tip2="Размер пула звуковых каналов (128-256 достаточно для стабильного звука без обрывов).">
+                <span class="lbl">Каналы OpenAL</span><span class="ctl"/>
+            </div>
+        </div>
+
+        <!-- ==================== GAMEPLAY & TOUCH ==================== -->
+        <div id="page-gameplay" class="opt-page scroll">
+            <div class="opt-hdr">Игровой процесс и HUD</div>
+
+            <div class="opt" data-opt="g_game_difficulty" data-type="list"
+                 data-tip="Сложность игры [Нагрузка: нулевая]"
+                 data-tip2="Влияет на получаемый урон, меткость врагов и количество лута.">
+                <span class="lbl">Сложность игры</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="hud_crosshair" data-type="check"
+                 data-tip="Показывать прицел [Нагрузка: нулевая]"
+                 data-tip2="Отображает перекрестие по центру экрана при стрельбе от бедра.">
+                <span class="lbl">Показывать прицел</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="hud_crosshair_dist" data-type="check"
+                 data-tip="Дистанция до цели на прицеле [Нагрузка: нулевая]"
+                 data-tip2="Показывает точное расстояние в метрах до объекта или врага под прицелом.">
+                <span class="lbl">Дистанция на прицеле</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="g_3d_pda" data-type="check"
+                 data-tip="3D КПК в руках [Нагрузка GPU: ~0.5 мс при открытом КПК]"
+                 data-tip2="Открывает КПК как физическое устройство в руках персонажа. Выкл = быстрый полноэкранный 2D КПК.">
+                <span class="lbl">3D КПК в руках</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="g_3d_scopes" data-type="check"
+                 data-tip="3D-оптика (картинка в картинке) [Высокая нагрузка в прицеле!]"
+                 data-tip2="Двойной рендер линзы прицела при прицеливании (снижает FPS в оптике на 25-40%). Выкл = классическая 2D-сетка без падения FPS.">
+                <span class="lbl">3D оптические прицелы</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="g_actor_shadow" data-type="check"
+                 data-tip="Тень от тела игрока [Нагрузка GPU: ~0.1 мс]"
+                 data-tip2="Персонаж отбрасывает собственную тень на землю и стены от солнца и фонарей.">
+                <span class="lbl">Тень от игрока</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="g_first_person_body" data-type="check"
+                 data-tip="Ноги и тело от первого лица [Нагрузка GPU: ~0.1 мс]"
+                 data-tip2="Показывает тело и ноги сталкера при взгляде вниз.">
+                <span class="lbl">Тело от 1-го лица</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="cam_inert" data-type="track" data-min="0" data-max="0.9" data-step="0.05"
+                 data-tip="Инерция камеры [Нагрузка: нулевая]"
+                 data-tip2="Плавность поворота и раскачки головы (0 = мгновенный резкий отклик, лучше для сенсорного управления).">
+                <span class="lbl">Инерция камеры</span><span class="ctl"/>
+            </div>
+
+            <div class="opt-hdr">Сенсорное управление и ввод</div>
+
+            <div class="opt" data-opt="touch_controls" data-type="check"
+                 data-tip="Сенсорное управление на экране [Нагрузка: нулевая]"
+                 data-tip2="Показывает экранный стик и кнопки действий. При подключении геймпада они скрываются автоматически.">
+                <span class="lbl">Сенсорное управление</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="touch_stick_float" data-type="list"
+                 data-values="0|Фиксированный (на месте);1|Плавающий (за пальцем)"
+                 data-tip="Поведение левого стика движения [Удобство управления]"
+                 data-tip2="Фиксированный: кольцо стика жёстко закреплено внизу слева, двигается только внутренний ползунок. Плавающий: кольцо прыгает под палец."
+                 data-val-tips="0|Фиксированный стик: основание всегда остаётся на месте внизу слева, не уплывает за пальцем. Спринт — сдвиг пальца за верхний край кольца.;1|Плавающий стик: основание перемещается в точку касания слева и тянется за пальцем при сильном смещении.">
+                <span class="lbl">Режим левого стика</span><span class="ctl"/>
+            </div>
+
+            <div class="opt opt-action" data-act="opt-touch-edit"
+                 data-tip="Редактор расположения сенсорных кнопок и стика на экране"
+                 data-tip2="Позволяет свободно перетаскивать пальцем все кнопки и стик, менять их размер и прозрачность прямо поверх игры. Настройки сохраняются автоматически.">
+                <span class="lbl">Расположение кнопок HUD</span>
+                <span class="ctl"><span class="btn opt-btn" data-act="opt-touch-edit">Настроить экран</span></span>
+            </div>
+
+            <div class="opt" data-opt="touch_look_deg" data-type="track" data-step="10"
+                 data-tip="Чувствительность сенсорного обзора [Удобство]"
+                 data-tip2="Угол поворота камеры (градусы на дюйм движения пальца по правой половине экрана).">
+                <span class="lbl">Чувствительность обзора</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="touch_look_ads" data-type="track" data-step="0.1"
+                 data-tip="Чувствительность в прицеле (ADS) [Удобство]"
+                 data-tip2="Множитель скорости поворота камеры при прицеливании.">
+                <span class="lbl">Чувствительность в прицеле</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="touch_look_accel" data-type="track" data-step="0.1"
+                 data-tip="Ускорение быстрого свайпа [Удобство]"
+                 data-tip2="При резком взмахе пальцем камера поворачивается быстрее (удобно для разворота на 180°). 0 = линейный поворот.">
+                <span class="lbl">Ускорение поворота</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="mouse_sens" data-type="track" data-step="0.02"
+                 data-tip="Чувствительность мыши / геймпада [Удобство]"
+                 data-tip2="Чувствительность при подключении внешней мыши или геймпада.">
+                <span class="lbl">Чувствительность мыши</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="mouse_invert" data-type="check"
+                 data-tip="Инверсия вертикальной оси Y [Удобство]"
+                 data-tip2="Меняет направление взгляда вверх/вниз на противоположное.">
+                <span class="lbl">Инверсия оси Y</span><span class="ctl"/>
+            </div>
+        </div>
+
+        <div id="page-controls" class="opt-page scroll">
+            <div id="keys"></div>
+        </div>
+
+        <div class="hint-box">
+            <span id="hint-name"></span><span id="hint-text"></span>
+        </div>
+
+        <div class="dlg-foot">
+            <div class="foot-grp">
+                <div id="btn-adv" class="btn" data-act="opt-tab:video-adv">Расширенные</div>
+                <div id="btn-simple" class="btn" data-act="opt-tab:video">Базовые</div>
+                <div id="btn-keys-default" class="btn" data-act="opt-keys-default">Сбросить</div>
+            </div>
+            <div class="foot-grp">
+                <div class="btn btn-apply" data-act="opt-accept">Применить</div>
+                <div class="btn" data-act="opt-cancel">Назад</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- LOAD SCREEN -->
+<div id="scr-load" class="screen">
+    <div class="dim"></div>
+    <div class="dlg">
+        <div class="dlg-top">
+            <div class="dlg-head">Загрузить игру</div>
+        </div>
+        <div class="sl-body">
+            <div id="list-load" class="sl-list scroll"></div>
+            <div class="sl-side">
+                <img id="save-shot"/>
+                <div id="save-caption"></div>
+                <div id="save-info"></div>
+            </div>
+        </div>
+        <div class="dlg-foot">
+            <div class="btn btn-danger" data-act="save-del">Удалить</div>
+            <div class="foot-grp">
+                <div class="btn btn-apply" data-act="load-do">Загрузить</div>
+                <div class="btn" data-act="main">Назад</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SAVE SCREEN -->
+<div id="scr-save" class="screen">
+    <div class="dim"></div>
+    <div class="dlg">
+        <div class="dlg-top">
+            <div class="dlg-head">Сохранить игру</div>
+        </div>
+        <div class="sl-body">
+            <div id="list-save" class="sl-list scroll"></div>
+            <div class="sl-side">
+                <div class="sl-lbl">Имя сохранения</div>
+                <input id="save-name" type="text" value=""/>
+                <div class="sl-tip">Нажмите «Сохранить» для новой записи или выберите слот слева для перезаписи.</div>
+            </div>
+        </div>
+        <div class="dlg-foot">
+            <div class="btn btn-danger" data-act="save-del">Удалить</div>
+            <div class="foot-grp">
+                <div class="btn btn-apply" data-act="save-do">Сохранить</div>
+                <div class="btn" data-act="main">Назад</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MESSAGE BOX -->
+<div id="msgbox">
+    <div class="mb-card">
+        <div id="mb-icon"></div>
+        <div id="mb-text"></div>
+        <div class="mb-btns">
+            <div id="mb-yes" class="btn btn-apply" data-act="mb-yes">Да</div>
+            <div id="mb-no" class="btn" data-act="mb-no">Нет</div>
+            <div id="mb-ok" class="btn btn-apply" data-act="mb-no">ОК</div>
+        </div>
+    </div>
+</div>
+
+</body>
+</rml>

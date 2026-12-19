@@ -1,0 +1,405 @@
+/* OGSR Android Touch-First Inventory, Trade, Carbody (data-space="screen": height = 1080dp) */
+body {
+    width: 100%;
+    height: 100%;
+    font-size: 20dp;
+    background-color: rgba(6, 8, 6, 195);
+}
+
+#stage {
+    position: absolute;
+    left: 20dp;
+    top: 16dp;
+    right: 20dp;
+    bottom: 16dp;
+    background-color: rgba(15, 17, 14, 245);
+    border: 2dp rgba(168, 150, 106, 190);
+    border-radius: 10dp;
+    padding: 16dp 22dp;
+}
+
+.top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 12dp;
+    padding-right: 144dp; /* keep clear of floating touch_close X button */
+    border-bottom: 2dp rgba(136, 122, 88, 135);
+    margin-bottom: 14dp;
+}
+
+.top-bar .title {
+    font-size: 30dp;
+    color: #f0cc7a;
+    letter-spacing: 2dp;
+}
+
+.top-meta {
+    display: flex;
+    align-items: center;
+}
+
+.top-meta span {
+    margin-left: 22dp;
+    font-size: 21dp;
+    color: #e0d4b8;
+}
+
+#weight.over { color: #f06856; }
+#weight .w { color: #f4d280; }
+#money, #our-money { color: #f0cc74; }
+
+.cols {
+    position: absolute;
+    left: 22dp;
+    right: 22dp;
+    top: 76dp;
+    bottom: 18dp;
+    display: flex;
+}
+
+.col {
+    height: 100%;
+    padding: 12dp 14dp;
+    background-color: rgba(11, 13, 10, 215);
+    border: 1dp rgba(116, 106, 78, 145);
+    border-radius: 8dp;
+    margin-right: 14dp;
+}
+
+.col:last-child { margin-right: 0; }
+.col-bag { flex: 1.32; display: flex; flex-direction: column; }
+.col-eq  { flex: 1.15; display: flex; flex-direction: column; }
+.col-st  { flex: 0.72; display: flex; flex-direction: column; }
+
+.sec-hdr {
+    font-size: 20dp;
+    color: #ecc672;
+    letter-spacing: 1dp;
+    margin-bottom: 10dp;
+}
+
+.belt-hdr { margin-top: 10dp; margin-bottom: 8dp; }
+.oi-hdr   { margin-top: 16dp; margin-bottom: 8dp; }
+
+/* Filter chips */
+.flt-row {
+    display: flex;
+    flex-wrap: wrap;
+    margin-bottom: 10dp;
+}
+
+.flt {
+    height: 40dp;
+    line-height: 36dp;
+    padding: 0 14dp;
+    margin-right: 6dp;
+    margin-bottom: 6dp;
+    font-size: 17dp;
+    background-color: rgba(28, 31, 25, 225);
+    border: 1dp rgba(124, 114, 84, 150);
+    border-radius: 5dp;
+    color: #d6c9ab;
+}
+
+.flt.on, .flt:hover, .flt:active {
+    background-color: rgba(206, 152, 48, 235);
+    border-color: #f8d270;
+    color: #14130f;
+}
+
+/* Scrollable grid wrapper & grid canvas */
+.grid-scroll {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    background-color: rgba(9, 11, 8, 225);
+    border: 1dp rgba(98, 90, 68, 150);
+    border-radius: 6dp;
+    padding: 6dp;
+}
+
+.grid-box {
+    position: relative;
+    width: 100%;
+    min-height: 100%;
+}
+
+/* Equipment slots */
+.eq-row {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 10dp;
+}
+
+.eq-side {
+    display: flex;
+    flex-direction: column;
+}
+
+.slot-panel {
+    position: relative;
+    background-color: rgba(18, 21, 16, 230);
+    border: 1dp rgba(122, 112, 82, 155);
+    border-radius: 6dp;
+    padding: 4dp;
+    margin-right: 10dp;
+}
+
+.slot-panel:last-child { margin-right: 0; }
+
+.slot-panel.hl, .slot.hl {
+    border-color: #f4c85e;
+    background-color: rgba(84, 68, 28, 200);
+}
+
+.sl-lbl {
+    font-size: 13dp;
+    color: #a69b80;
+    margin-bottom: 3dp;
+    padding-left: 4dp;
+}
+
+.sl-name {
+    font-size: 14dp;
+    color: #e4d6b4;
+    height: 18dp;
+    line-height: 18dp;
+    overflow: hidden;
+    padding-left: 4dp;
+    margin-top: 2dp;
+}
+
+.slot {
+    position: relative;
+    background-color: rgba(11, 13, 10, 215);
+    border-radius: 4dp;
+}
+
+.slot-md     { width: 192dp; height: 128dp; }
+.slot-lg     { width: 384dp; height: 128dp; }
+.slot-outfit { width: 176dp; height: 258dp; }
+.slot-hm     { width: 120dp; height: 116dp; }
+.slot-kn     { width: 128dp; height: 116dp; }
+.slot-sq     { width: 90dp;  height: 114dp; }
+.slot-sq2    { width: 94dp;  height: 114dp; }
+
+.belt-box {
+    width: 584dp;
+    height: 78dp;
+    min-height: 78dp;
+    background-color: rgba(9, 11, 8, 225);
+    border: 1dp rgba(116, 106, 78, 150);
+    border-radius: 6dp;
+    padding: 3dp;
+}
+
+/* Status bars */
+.stat-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 12dp;
+}
+
+.stat-lbl {
+    display: block;
+    width: 110dp;
+    font-size: 18dp;
+    color: #cfc2a4;
+}
+
+.stat-bg {
+    display: block;
+    flex: 1;
+    height: 16dp;
+    background-color: rgba(28, 30, 24, 235);
+    border: 1dp rgba(102, 94, 72, 155);
+    border-radius: 4dp;
+    overflow: hidden;
+}
+
+#bar-health    { display: block; height: 100%; width: 100%; background-color: #d84032; }
+#bar-power     { display: block; height: 100%; width: 100%; background-color: #4ea8e8; }
+#bar-psy       { display: block; height: 100%; width: 100%; background-color: #a86ee8; }
+#bar-radiation { display: block; height: 100%; width: 0%;   background-color: #82d448; }
+
+#outfit-info {
+    flex: 1;
+    overflow-y: auto;
+    font-size: 17dp;
+    color: #d6cab0;
+    padding-right: 6dp;
+}
+
+.oi {
+    display: none;
+    padding: 6dp 4dp;
+    border-bottom: 1dp rgba(78, 72, 56, 100);
+}
+
+.oi .good { color: #7cd85c; }
+.oi .bad  { color: #ec6854; }
+
+/* Item cells created by ui_rml_inv.cpp (.bgc, .na, .ci, .pic, .cond, .cond-fill, .cnt) */
+.bgc {
+    position: absolute;
+    background-color: rgba(20, 23, 18, 150);
+    border: 1dp rgba(84, 78, 60, 105);
+    border-radius: 4dp;
+}
+
+.na {
+    position: absolute;
+    background-color: rgba(10, 11, 9, 170);
+    border: 1dp rgba(56, 52, 42, 90);
+    border-radius: 4dp;
+}
+
+.ci {
+    position: absolute;
+    background-color: rgba(28, 32, 25, 195);
+    border: 1dp rgba(128, 118, 88, 130);
+    border-radius: 5dp;
+    drag: clone;
+}
+
+.ci:drag {
+    opacity: 0.85;
+    border: 2dp #f8d468;
+    background-color: rgba(132, 102, 38, 225);
+    z-index: 90;
+    pointer-events: none;
+}
+
+.ci:hover, .ci.sel, .ci.cur {
+    border: 2dp #f4c85e;
+    background-color: rgba(118, 92, 36, 195);
+}
+
+.ci.eq {
+    border-color: #6ab4e8;
+    background-color: rgba(30, 56, 78, 180);
+}
+
+.ci.quest {
+    border-color: #b478ec;
+    background-color: rgba(58, 34, 84, 180);
+}
+
+.ci.untr {
+    opacity: 0.42;
+}
+
+.ci .pic {
+    position: absolute;
+    pointer-events: none;
+}
+
+.ci .cnt {
+    position: absolute;
+    right: 5dp;
+    bottom: 6dp;
+    padding: 1dp 5dp;
+    background-color: rgba(12, 14, 11, 200);
+    border-radius: 3dp;
+    font-size: 16dp;
+    color: #f6e2a8;
+    pointer-events: none;
+}
+
+.ci .cond {
+    position: absolute;
+    left: 4dp;
+    right: 4dp;
+    bottom: 3dp;
+    height: 4dp;
+    background-color: rgba(140, 36, 28, 220);
+    border-radius: 2dp;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.ci .cond-fill {
+    display: block;
+    height: 100%;
+    background-color: #68cc50;
+}
+
+.ci .stolen-mark {
+    position: absolute;
+    left: 4dp;
+    top: 4dp;
+    width: 12dp;
+    height: 12dp;
+    border-radius: 6dp;
+    background-color: #e44838;
+}
+
+/* Item description tooltips */
+#descr, #descr2 {
+    display: none;
+    position: absolute;
+    max-width: 440dp;
+    background-color: rgba(14, 16, 13, 248);
+    border: 2dp rgba(190, 166, 112, 220);
+    border-radius: 8dp;
+    padding: 14dp 18dp;
+    font-size: 18dp;
+    color: #e4d8bc;
+    line-height: 1.35;
+    z-index: 40;
+}
+
+/* Long-press / Right-click Context menu & Pad menu */
+#ctx, #padmenu {
+    display: none;
+    position: absolute;
+    min-width: 260dp;
+    background-color: rgba(16, 18, 15, 250);
+    border: 2dp rgba(212, 168, 76, 235);
+    border-radius: 8dp;
+    padding: 8dp;
+    z-index: 60;
+}
+
+#ctx .act, #padmenu .pm-row {
+    display: block;
+    padding: 14dp 20dp;
+    margin-bottom: 4dp;
+    border-radius: 5dp;
+    font-size: 21dp;
+    color: #ece0c4;
+    background-color: rgba(28, 31, 25, 200);
+}
+
+#ctx .act:hover, #ctx .act:active,
+#padmenu .pm-row:hover, #padmenu .pm-row.cur {
+    background-color: rgba(208, 154, 48, 235);
+    color: #14130f;
+}
+
+body.touch #ctx .act, body.touch #padmenu .pm-row {
+    padding: 16dp 22dp;
+    font-size: 22dp;
+}
+
+.pm-head {
+    display: flex;
+    align-items: center;
+    padding: 8dp 10dp 12dp 10dp;
+    border-bottom: 1dp rgba(130, 118, 86, 140);
+    margin-bottom: 8dp;
+}
+
+.pm-name {
+    font-size: 20dp;
+    color: #f0cc7a;
+    margin-left: 12dp;
+}
+
+.pm-foot {
+    padding-top: 8dp;
+    border-top: 1dp rgba(110, 100, 74, 120);
+    font-size: 16dp;
+    color: #b4a78a;
+}

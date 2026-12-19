@@ -1,0 +1,104 @@
+<rml>
+<head>
+    <title>Trade</title>
+    <link type="text/rcss" href="common.rcss"/>
+    <link type="text/rcss" href="inventory.rcss"/>
+    <style>
+        .cols { bottom: 84dp; }
+        .col-side { flex: 1; display: flex; flex-direction: column; }
+        .offer-box {
+            flex: none;
+            height: 210dp;
+            min-height: 210dp;
+            overflow-y: auto;
+            overflow-x: hidden;
+            background-color: rgba(9, 11, 8, 225);
+            border: 1dp rgba(145, 130, 94, 165);
+            border-radius: 6dp;
+            padding: 6dp;
+            margin-top: 6dp;
+        }
+        .tr-foot {
+            position: absolute; left: 22dp; right: 22dp; bottom: 16dp;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .tr-btns { display: flex; align-items: center; }
+        .tr-btns .btn { margin-left: 12dp; font-size: 21dp; min-height: 54dp; line-height: 50dp; padding: 0 28dp; }
+        .tr-meta {
+            display: flex; justify-content: space-between; align-items: center;
+            font-size: 19dp; color: #f0cc7a; margin-top: 10dp; margin-bottom: 4dp;
+        }
+        #trade-sum { font-size: 24dp; color: #f0cc7a; }
+        #trade-sum.give { color: #7cd85c; }
+        #trade-sum.lose { color: #ec6854; }
+    </style>
+</head>
+<body data-space="screen"
+      data-snd-open="interface\inv_open"
+      data-snd-close="interface\inv_close"
+      data-snd-move="interface\inv_slot"
+      data-snd-trade="interface\inv_properties">
+<div id="stage">
+    <div class="top-bar">
+        <div class="title">ТОРГОВЛЯ</div>
+        <div class="top-meta">
+            <span><span id="our-name"></span>: <span id="our-money"></span></span>
+            <span><span id="their-name"></span>: <span id="their-money"></span></span>
+            <span id="weight"></span>
+        </div>
+    </div>
+
+    <div class="cols">
+        <div class="col col-side">
+            <div class="sec-hdr">Мой рюкзак</div>
+            <div class="flt-row">
+                <div class="flt on" data-filter="all">Всё</div>
+                <div class="flt" data-filter="weapons">Оружие</div>
+                <div class="flt" data-filter="ammo">Патроны</div>
+                <div class="flt" data-filter="drugs">Мед</div>
+                <div class="flt" data-filter="artefacts">Арты</div>
+            </div>
+            <div class="grid-scroll scroll">
+                <div id="dd-our-bag" class="grid-box" data-cells-x="11" data-cells-y="12" data-cell-w="90" data-cell-h="90" data-bg="1" data-gap="3" data-pad="4" data-unlimited="1"></div>
+            </div>
+            <div class="tr-meta"><span>На продажу</span><span id="our-price">0</span></div>
+            <div class="offer-box scroll">
+                <div id="dd-our-offer" class="grid-box" data-cells-x="11" data-cells-y="4" data-cell-w="90" data-cell-h="90" data-bg="1" data-gap="3" data-pad="4" data-unlimited="1"></div>
+            </div>
+        </div>
+
+        <div class="col col-side">
+            <div class="sec-hdr">Товары торговца</div>
+            <div class="flt-row">
+                <div class="flt on" data-side="their" data-filter="all">Всё</div>
+                <div class="flt" data-side="their" data-filter="weapons">Оружие</div>
+                <div class="flt" data-side="their" data-filter="ammo">Патроны</div>
+                <div class="flt" data-side="their" data-filter="drugs">Мед</div>
+                <div class="flt" data-side="their" data-filter="artefacts">Арты</div>
+            </div>
+            <div class="grid-scroll scroll">
+                <div id="dd-their-bag" class="grid-box" data-cells-x="11" data-cells-y="12" data-cell-w="90" data-cell-h="90" data-bg="1" data-gap="3" data-pad="4" data-unlimited="1"></div>
+            </div>
+            <div class="tr-meta"><span>К покупке</span><span id="their-price">0</span></div>
+            <div class="offer-box scroll">
+                <div id="dd-their-offer" class="grid-box" data-cells-x="11" data-cells-y="4" data-cell-w="90" data-cell-h="90" data-bg="1" data-gap="3" data-pad="4" data-unlimited="1"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tr-foot">
+        <div id="trade-sum"></div>
+        <div class="tr-btns">
+            <div id="trade-do" class="btn btn-on">Торговать</div>
+            <div id="trade-cancel" class="btn">Сбросить</div>
+            <div id="trade-leave" class="btn">Закрыть</div>
+        </div>
+    </div>
+
+    <div id="descr"></div>
+    <div id="descr2"></div>
+    <div id="ctx"></div>
+    <div id="padmenu" data-t-quick="В быстрый слот..." data-t-choose="Выбрать" data-t-drop="Выбросить" data-t-cancel="Отмена"></div>
+</div>
+</body>
+</rml>

@@ -1,0 +1,31 @@
+<rml>
+<head>
+    <title>Level Change</title>
+    <link type="text/rcss" href="common.rcss"/>
+    <style>
+        body { width: 100%; height: 100%; font-size: 22dp; }
+        .lc-card {
+            position: absolute; left: 23%; top: 28%; width: 54%;
+            background-color: rgba(16, 18, 15, 248);
+            border: 2dp rgba(206, 162, 74, 225);
+            border-radius: 10dp;
+            padding: 30dp 34dp; text-align: center;
+        }
+        #lc-level { font-size: 28dp; color: #f2cf7c; margin-bottom: 14dp; }
+        #lc-text  { font-size: 20dp; color: #e4d8bc; margin-bottom: 26dp; line-height: 1.45; }
+        .lc-btns  { display: flex; justify-content: center; align-items: center; }
+        .lc-btns .btn { margin: 0 12dp; min-width: 164dp; min-height: 54dp; line-height: 50dp; font-size: 21dp; }
+    </style>
+</head>
+<body>
+    <div class="dim"></div>
+    <div class="lc-card">
+        <div id="lc-level"></div>
+        <div id="lc-text"></div>
+        <div class="lc-btns">
+            <div class="btn btn-on" data-onclick="native:yes">Перейти</div>
+            <div class="btn" data-onclick="native:no">Отмена</div>
+        </div>
+    </div>
+</body>
+</rml>

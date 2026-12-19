@@ -1,0 +1,97 @@
+/* Shared dark Zone UI palette and RmlUi 6.2 block reset for OGSR Android */
+* {
+    box-sizing: border-box;
+}
+
+body, div, p, section, header, footer {
+    display: block;
+}
+
+span {
+    display: inline;
+}
+
+img, input {
+    display: inline-block;
+}
+
+body {
+    font-family: rml_roboto;
+    color: #e2d7bc;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.panel {
+    background-color: rgba(16, 18, 15, 232);
+    border: 2dp rgba(154, 138, 100, 175);
+    border-radius: 6dp;
+}
+
+.btn {
+    display: inline-block;
+    min-height: 48dp;
+    line-height: 44dp;
+    padding: 0 24dp;
+    background-color: rgba(32, 35, 28, 230);
+    border: 2dp rgba(164, 148, 108, 170);
+    border-radius: 6dp;
+    color: #ebe0c6;
+    text-align: center;
+    cursor: pointer;
+}
+
+.btn:hover, .btn.on, .btn.sel, .btn.cur {
+    background-color: rgba(204, 150, 48, 230);
+    border-color: #f6cd68;
+    color: #151410;
+}
+
+.btn:active {
+    background-color: rgba(232, 178, 70, 245);
+    border-color: #ffe08a;
+    color: #11100c;
+}
+
+.btn-danger {
+    background-color: rgba(54, 24, 20, 225);
+    border-color: rgba(196, 92, 74, 180);
+    color: #f0c2b8;
+}
+
+.btn-danger:hover, .btn-danger:active {
+    background-color: rgba(196, 62, 48, 235);
+    border-color: #ff8e7a;
+    color: #18100e;
+}
+
+.scroll {
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+scrollbarvertical {
+    width: 14dp;
+    background-color: rgba(14, 16, 13, 170);
+    border-radius: 7dp;
+}
+
+scrollbarvertical sliderbar {
+    background-color: rgba(198, 160, 84, 200);
+    border-radius: 7dp;
+    min-height: 40dp;
+}
+
+scrollbarvertical sliderbar:active {
+    background-color: #f4c860;
+}
+
+.dim {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(6, 8, 6, 185);
+}

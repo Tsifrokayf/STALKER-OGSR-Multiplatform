@@ -1,0 +1,69 @@
+/* OGSR Android Touch-First Radial Weapon Wheel (Space::InGame) */
+body {
+    width: 100%;
+    height: 100%;
+    font-size: 14dp;
+}
+
+.wheel-root {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 480dp;
+    height: 480dp;
+    margin-left: -240dp;
+    margin-top: -240dp;
+}
+
+.wh-sec {
+    position: absolute;
+    width: 144dp;
+    height: 84dp;
+    background-color: rgba(16, 18, 15, 228);
+    border: 2dp rgba(164, 148, 108, 185);
+    border-radius: 10dp;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 6dp;
+}
+
+.wh-sec.sel {
+    background-color: rgba(208, 154, 48, 238);
+    border-color: #f8d474;
+    color: #14130f;
+}
+
+.wh-sec.none {
+    opacity: 0.35;
+}
+
+.wh-name { font-size: 14dp; }
+.wh-ammo { font-size: 12dp; color: #ecc874; margin-top: 2dp; }
+.wh-sec.sel .wh-ammo { color: #14130f; }
+
+#wh-0 { left: 168dp; top: 4dp; }
+#wh-1 { left: 312dp; top: 68dp; }
+#wh-2 { left: 336dp; top: 198dp; }
+#wh-3 { left: 312dp; top: 328dp; }
+#wh-4 { left: 168dp; top: 392dp; }
+#wh-5 { left: 24dp;  top: 328dp; }
+#wh-6 { left: 0dp;   top: 198dp; }
+#wh-7 { left: 24dp;  top: 68dp; }
+
+#wh-c {
+    position: absolute;
+    left: 165dp;
+    top: 192dp;
+    width: 150dp;
+    height: 96dp;
+    line-height: 92dp;
+    border-radius: 48dp;
+    background-color: rgba(14, 16, 13, 236);
+    border: 2dp rgba(206, 162, 74, 210);
+    text-align: center;
+    font-size: 16dp;
+    color: #f4d488;
+}

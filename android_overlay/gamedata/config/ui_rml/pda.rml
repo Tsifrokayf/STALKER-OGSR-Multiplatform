@@ -1,0 +1,131 @@
+<rml>
+<head>
+    <title>PDA</title>
+    <link type="text/rcss" href="common.rcss"/>
+    <link type="text/rcss" href="pda.rcss"/>
+</head>
+<body data-space="screen"
+      data-t-show_on_map="Показать на карте"
+      data-t-on_map="На карте"
+      data-t-track="Отслеживать"
+      data-t-tracking="Активно"
+      data-t-stages="Этапы задания"
+      data-t-no_tasks="Нет заданий"
+      data-t-you_are_here="Вы здесь"
+      data-t-pick_article="Выберите запись"
+      data-t-no_articles="Записей пока нет"
+      data-t-no_news="Сообщений пока нет"
+      data-t-no_contacts="Нет контактов поблизости"
+      data-t-pick_contact="Выберите контакт"
+      data-t-community="Группировка"
+      data-t-rank="Ранг"
+      data-t-reputation="Репутация"
+      data-t-relation="Отношение"
+      data-t-bio="Биография"
+      data-t-money="Деньги"
+      data-t-nothing_yet="Пока нет данных"
+      data-t-zone="Карта Зоны"
+      data-t-zone_map="Вся Зона"
+      data-t-to_me="На локацию"
+      data-t-mark="Метка"
+      data-t-mark_guide="Название метки">
+<div class="pda-shell">
+    <div class="pda-hdr">
+        <div class="pda-tabs">
+            <div id="tab-0" class="ptab on" data-act="tab:0">Задачи</div>
+            <div id="tab-1" class="ptab" data-act="tab:1">Карта</div>
+            <div id="tab-2" class="ptab" data-act="tab:2">Дневник</div>
+            <div id="tab-3" class="ptab" data-act="tab:3">Контакты</div>
+            <div id="tab-5" class="ptab" data-act="tab:5">Статистика</div>
+            <div id="tab-6" class="ptab" data-act="tab:6">Справка</div>
+        </div>
+        <div class="pda-meta">
+            <span id="pda-owner"></span>
+            <span id="pda-time"></span>
+            <span id="pda-date"></span>
+        </div>
+    </div>
+
+    <!-- Quests -->
+    <div id="pane-0" class="pane shown">
+        <div class="pda-left">
+            <div class="sub-bar">
+                <div class="btn sub-btn" data-act="tf:0">Активные</div>
+                <div class="btn sub-btn" data-act="tf:1">Выполн.</div>
+                <div class="btn sub-btn" data-act="tf:2">Провал.</div>
+            </div>
+            <div id="t-list" class="list-box scroll"></div>
+        </div>
+        <div id="t-detail" class="pda-right scroll"></div>
+    </div>
+
+    <!-- Map -->
+    <div id="pane-1" class="pane">
+        <div class="map-wrap">
+            <div class="map-bar">
+                <div id="map-title">Карта Зоны</div>
+                <div class="map-btns">
+                    <div id="map-global" class="btn map-btn" data-act="map:global">Вся Зона</div>
+                    <div class="btn map-btn" data-act="map:me">Игрок</div>
+                    <div class="btn map-btn map-sq" data-act="map:in">+</div>
+                    <div class="btn map-btn map-sq" data-act="map:out">-</div>
+                </div>
+            </div>
+            <div id="map-view">
+                <div id="map-canvas"><div id="map-pic"></div></div>
+                <div id="map-cross"></div>
+                <div id="map-focus"></div>
+                <div id="map-hint"></div>
+            </div>
+        </div>
+        <div id="mk-pop">
+            <div id="mk-title">Метка на карте</div>
+            <input id="mk-name" type="text" value=""/>
+            <div class="mk-btns">
+                <div id="mk-save" class="btn" data-act="mk:save">Сохранить</div>
+                <div id="mk-del" class="btn btn-danger" data-act="mk:del">Удалить</div>
+                <div id="mk-cancel" class="btn" data-act="mk:cancel">Отмена</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Diary / News -->
+    <div id="pane-2" class="pane">
+        <div class="pda-left">
+            <div class="sub-bar">
+                <div id="jf-0" class="btn sub-btn" data-act="jf:0">Новости</div>
+                <div id="jf-1" class="btn sub-btn" data-act="jf:1">Журнал</div>
+            </div>
+            <div id="n-list" class="list-box scroll"></div>
+            <div id="j-list" class="list-box scroll"></div>
+        </div>
+        <div id="j-detail" class="pda-right scroll"></div>
+    </div>
+
+    <!-- Contacts -->
+    <div id="pane-3" class="pane">
+        <div class="pda-left">
+            <div id="c-list" class="list-box scroll"></div>
+        </div>
+        <div id="c-detail" class="pda-right scroll"></div>
+    </div>
+
+    <!-- Stats -->
+    <div id="pane-5" class="pane">
+        <div class="pda-left">
+            <div id="s-card"></div>
+            <div id="s-list" class="list-box scroll"></div>
+        </div>
+        <div id="s-detail" class="pda-right scroll"></div>
+    </div>
+
+    <!-- Encyclopedia -->
+    <div id="pane-6" class="pane">
+        <div class="pda-left">
+            <div id="e-list" class="list-box scroll"></div>
+        </div>
+        <div id="e-detail" class="pda-right scroll"></div>
+    </div>
+</div>
+</body>
+</rml>

@@ -1,0 +1,211 @@
+/* OGSR Android Ergonomic Mobile Touch Controls (Space::InGame) */
+body {
+    display: block;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    font-family: rml_roboto;
+    font-size: 13dp;
+    color: #e4d8ba;
+}
+
+.tbtn {
+    display: block;
+    position: absolute;
+    text-align: center;
+    background-color: rgba(16, 18, 15, 138);
+    border: 2dp rgba(214, 198, 156, 165);
+    letter-spacing: 0.5dp;
+}
+
+.tbtn.held {
+    background-color: rgba(218, 174, 78, 195);
+    border-color: #ffe294;
+    color: #151410;
+}
+
+.tbtn.on {
+    background-color: rgba(204, 148, 42, 185);
+    border-color: #f8cf68;
+    color: #151410;
+}
+
+.tbtn.off {
+    display: none;
+}
+
+/* Top-right utility strip */
+.util {
+    top: 14dp;
+    height: 48dp;
+    line-height: 44dp;
+    width: 58dp;
+    border-radius: 10dp;
+    font-size: 13dp;
+    background-color: rgba(16, 18, 15, 175);
+    border-color: rgba(188, 170, 124, 170);
+}
+
+.util-sq {
+    width: 48dp;
+    font-size: 17dp;
+}
+
+#t-pause { right: 16dp; }
+#t-inv   { right: 74dp; }
+#t-pda   { right: 142dp; }
+#t-torch { right: 210dp; width: 64dp; }
+
+/* Primary Fire button */
+.big {
+    width: 112dp;
+    height: 112dp;
+    line-height: 108dp;
+    border-radius: 56dp;
+    font-size: 16dp;
+    background-color: rgba(74, 24, 20, 165);
+    border-color: rgba(232, 114, 88, 200);
+    color: #fce4dc;
+}
+
+#t-fire.held {
+    background-color: rgba(224, 84, 58, 215);
+    border-color: #ffbfa8;
+    color: #18100e;
+}
+
+/* Secondary thumb buttons */
+.mid {
+    width: 76dp;
+    height: 76dp;
+    line-height: 72dp;
+    border-radius: 38dp;
+    font-size: 11dp;
+}
+
+/* Contextual Use pill — generous size so Sidorovich & doors are easy to tap */
+.pill {
+    min-width: 162dp;
+    height: 64dp;
+    line-height: 60dp;
+    padding: 0 22dp;
+    border-radius: 32dp;
+    font-size: 16dp;
+    background-color: rgba(206, 152, 46, 225);
+    border: 2dp #ffe08a;
+    color: #14130f;
+}
+
+/* Right-thumb ergonomic arc (zero overlap with bottom-center weapon card) */
+#t-fire   { right: 24dp;  bottom: 34dp; }
+#t-aim    { right: 154dp; bottom: 44dp; }
+#t-crouch { right: 246dp; bottom: 34dp; }
+#t-jump   { right: 28dp;  bottom: 164dp; }
+#t-reload { right: 122dp; bottom: 148dp; }
+#t-weapon { right: 216dp; bottom: 132dp; }
+#t-use    { right: 230dp; bottom: 236dp; }
+
+/* Left floating virtual stick */
+#t-stick {
+    display: block;
+    position: absolute;
+    left: 52dp;
+    bottom: 38dp;
+    width: 168dp;
+    height: 168dp;
+    border-radius: 84dp;
+    border: 2dp rgba(214, 198, 156, 105);
+    background-color: rgba(16, 18, 15, 62);
+}
+
+#t-stick.active {
+    border-color: rgba(232, 194, 108, 195);
+    background-color: rgba(16, 18, 15, 96);
+}
+
+#t-knob {
+    display: block;
+    position: absolute;
+    left: 48dp;
+    top: 48dp;
+    width: 72dp;
+    height: 72dp;
+    border-radius: 36dp;
+    background-color: rgba(224, 206, 160, 145);
+    border: 2dp rgba(246, 224, 166, 180);
+}
+
+/* Interactive HUD Layout Editor */
+body.editing {
+    background-color: rgba(6, 8, 6, 128);
+}
+
+body.editing .tbtn,
+body.editing #t-stick {
+    border: 2dp rgba(245, 200, 92, 220);
+}
+
+body.editing .tbtn.edit-sel,
+body.editing #t-stick.edit-sel {
+    border: 3dp #ffffff;
+    background-color: rgba(212, 160, 52, 185);
+    color: #14130f;
+}
+
+#t-edit-bar {
+    display: none;
+    position: absolute;
+    left: 50%;
+    top: 12dp;
+    width: 590dp;
+    margin-left: -295dp;
+    padding: 10dp 14dp;
+    background-color: rgba(12, 14, 11, 242);
+    border: 2dp rgba(226, 182, 82, 225);
+    border-radius: 10dp;
+    z-index: 80;
+}
+
+body.editing #t-edit-bar {
+    display: block;
+}
+
+#te-info {
+    text-align: center;
+    font-size: 14dp;
+    color: #f4d68c;
+    margin-bottom: 8dp;
+}
+
+.te-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.te-btn {
+    flex: 1;
+    margin: 0 3dp;
+    height: 40dp;
+    line-height: 36dp;
+    text-align: center;
+    font-size: 13dp;
+    background-color: rgba(34, 38, 30, 235);
+    border: 1dp rgba(182, 166, 122, 190);
+    border-radius: 6dp;
+    color: #f0e4c8;
+}
+
+.te-btn.te-ok {
+    background-color: rgba(196, 146, 44, 240);
+    border-color: #ffe290;
+    color: #14130f;
+}
+
+.te-btn.te-warn {
+    background-color: rgba(110, 38, 30, 230);
+    border-color: rgba(232, 122, 102, 200);
+    color: #fce4dc;
+}

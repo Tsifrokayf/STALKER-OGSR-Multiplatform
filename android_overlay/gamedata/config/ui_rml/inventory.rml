@@ -1,0 +1,139 @@
+<rml>
+<head>
+    <title>Inventory</title>
+    <link type="text/rcss" href="common.rcss"/>
+    <link type="text/rcss" href="inventory.rcss"/>
+</head>
+<body data-space="screen"
+      data-snd-open="interface\inv_open"
+      data-snd-close="interface\inv_close"
+      data-snd-to-slot="interface\inv_slot"
+      data-snd-to-belt="interface\inv_belt"
+      data-snd-to-ruck="interface\inv_ruck"
+      data-snd-properties="interface\inv_properties"
+      data-snd-drop="interface\inv_drop"
+      data-snd-attach="interface\inv_attach_addon"
+      data-snd-detach="interface\inv_detach_addon">
+<div id="stage">
+    <div class="top-bar">
+        <div class="title">ИНВЕНТАРЬ</div>
+        <div class="top-meta">
+            <span id="weight"></span>
+            <span id="money"></span>
+            <span id="clock"></span>
+        </div>
+    </div>
+
+    <div class="cols">
+        <div class="col col-bag">
+            <div class="sec-hdr">Рюкзак</div>
+            <div class="flt-row">
+                <div class="flt on" data-filter="all">Всё</div>
+                <div class="flt" data-filter="weapons">Оружие</div>
+                <div class="flt" data-filter="ammo">Патроны</div>
+                <div class="flt" data-filter="armor">Броня</div>
+                <div class="flt" data-filter="drugs">Мед</div>
+                <div class="flt" data-filter="food">Еда</div>
+                <div class="flt" data-filter="artefacts">Арты</div>
+                <div class="flt" data-filter="other">Прочее</div>
+            </div>
+            <div class="grid-scroll scroll">
+                <div id="dd-bag" class="grid-box" data-cells-x="9" data-cells-y="16" data-cell-w="90" data-cell-h="90" data-bg="1" data-gap="3" data-pad="4" data-unlimited="1"></div>
+            </div>
+        </div>
+
+        <div class="col col-eq">
+            <div class="sec-hdr">Снаряжение</div>
+            <div class="eq-row">
+                <div class="slot-panel slot-md-wrap">
+                    <div class="sl-lbl">Пистолет</div>
+                    <div id="dd-pistol" class="slot slot-md" data-cells-x="3" data-cells-y="2" data-cell-w="64" data-cell-h="64" data-fit="1" data-pad="6"></div>
+                    <div class="sl-name"></div>
+                </div>
+                <div class="slot-panel slot-lg-wrap">
+                    <div class="sl-lbl">Основное</div>
+                    <div id="dd-automatic" class="slot slot-lg" data-cells-x="6" data-cells-y="2" data-cell-w="64" data-cell-h="64" data-fit="1" data-pad="6"></div>
+                    <div class="sl-name"></div>
+                </div>
+            </div>
+            <div class="eq-row">
+                <div class="slot-panel slot-outfit-wrap">
+                    <div class="sl-lbl">Костюм</div>
+                    <div id="dd-outfit" class="slot slot-outfit" data-cells-x="2" data-cells-y="3" data-cell-w="88" data-cell-h="86" data-fit="1" data-pad="6"></div>
+                    <div class="sl-name"></div>
+                </div>
+                <div class="eq-side">
+                    <div class="eq-row">
+                        <div class="slot-panel">
+                            <div class="sl-lbl">Шлем</div>
+                            <div id="dd-helmet" class="slot slot-hm" data-cells-x="2" data-cells-y="2" data-cell-w="60" data-cell-h="58" data-fit="1" data-pad="5"></div>
+                        </div>
+                        <div class="slot-panel">
+                            <div class="sl-lbl">Нож</div>
+                            <div id="dd-knife" class="slot slot-kn" data-cells-x="2" data-cells-y="1" data-cell-w="64" data-cell-h="116" data-fit="1" data-pad="5"></div>
+                        </div>
+                        <div class="slot-panel">
+                            <div class="sl-lbl">Бинокль</div>
+                            <div id="dd-binocular" class="slot slot-kn" data-cells-x="2" data-cells-y="1" data-cell-w="64" data-cell-h="116" data-fit="1" data-pad="5"></div>
+                        </div>
+                    </div>
+                    <div class="eq-row">
+                        <div class="slot-panel">
+                            <div class="sl-lbl">Детект.</div>
+                            <div id="dd-detector" class="slot slot-sq" data-cells-x="1" data-cells-y="1" data-cell-w="90" data-cell-h="114" data-fit="1" data-pad="5"></div>
+                        </div>
+                        <div class="slot-panel">
+                            <div class="sl-lbl">Фонарь</div>
+                            <div id="dd-torch" class="slot slot-sq2" data-cells-x="2" data-cells-y="1" data-cell-w="47" data-cell-h="114" data-fit="1" data-pad="5"></div>
+                        </div>
+                        <div class="slot-panel">
+                            <div class="sl-lbl">ПНВ</div>
+                            <div id="dd-nv" class="slot slot-sq2" data-cells-x="2" data-cells-y="1" data-cell-w="47" data-cell-h="114" data-fit="1" data-pad="5"></div>
+                        </div>
+                        <div class="slot-panel">
+                            <div class="sl-lbl">Биорад.</div>
+                            <div id="dd-biodet" class="slot slot-sq" data-cells-x="1" data-cells-y="1" data-cell-w="90" data-cell-h="114" data-fit="1" data-pad="5"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="sec-hdr belt-hdr">Пояс (артефакты)</div>
+            <div id="dd-belt" class="grid-box belt-box" data-cells-x="8" data-cells-y="1" data-cell-w="72" data-cell-h="72" data-bg="1" data-gap="3" data-pad="4"></div>
+        </div>
+
+        <div class="col col-st">
+            <div class="sec-hdr">Состояние</div>
+            <div class="stat-row"><span class="stat-lbl">Здоровье</span><div class="stat-bg"><div id="bar-health"></div></div></div>
+            <div class="stat-row"><span class="stat-lbl">Выносл.</span><div class="stat-bg"><div id="bar-power"></div></div></div>
+            <div class="stat-row"><span class="stat-lbl">Пси</span><div class="stat-bg"><div id="bar-psy"></div></div></div>
+            <div class="stat-row"><span class="stat-lbl">Радиация</span><div class="stat-bg"><div id="bar-radiation"></div></div></div>
+
+            <div class="sec-hdr oi-hdr">Защита и эффекты</div>
+            <div id="outfit-info" class="scroll">
+                <div class="oi" data-param="health_restore_speed"><span id="oi-health_restore_speed"></span></div>
+                <div class="oi" data-param="radiation_restore_speed"><span id="oi-radiation_restore_speed"></span></div>
+                <div class="oi" data-param="satiety_restore_speed"><span id="oi-satiety_restore_speed"></span></div>
+                <div class="oi" data-param="thirst_restore_speed"><span id="oi-thirst_restore_speed"></span></div>
+                <div class="oi" data-param="power_restore_speed"><span id="oi-power_restore_speed"></span></div>
+                <div class="oi" data-param="bleeding_restore_speed"><span id="oi-bleeding_restore_speed"></span></div>
+                <div class="oi" data-param="psy_health_restore_speed"><span id="oi-psy_health_restore_speed"></span></div>
+                <div class="oi" data-param="burn_immunity"><span id="oi-burn_immunity"></span></div>
+                <div class="oi" data-param="shock_immunity"><span id="oi-shock_immunity"></span></div>
+                <div class="oi" data-param="strike_immunity"><span id="oi-strike_immunity"></span></div>
+                <div class="oi" data-param="wound_immunity"><span id="oi-wound_immunity"></span></div>
+                <div class="oi" data-param="radiation_immunity"><span id="oi-radiation_immunity"></span></div>
+                <div class="oi" data-param="telepatic_immunity"><span id="oi-telepatic_immunity"></span></div>
+                <div class="oi" data-param="chemical_burn_immunity"><span id="oi-chemical_burn_immunity"></span></div>
+                <div class="oi" data-param="explosion_immunity"><span id="oi-explosion_immunity"></span></div>
+                <div class="oi" data-param="fire_wound_immunity"><span id="oi-fire_wound_immunity"></span></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="descr"></div>
+    <div id="descr2"></div>
+    <div id="ctx"></div>
+    <div id="padmenu" data-t-quick="В быстрый слот..." data-t-choose="Выбрать" data-t-drop="Выбросить" data-t-cancel="Отмена"></div>
+</div>
+</body>
+</rml>

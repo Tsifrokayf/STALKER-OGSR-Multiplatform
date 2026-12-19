@@ -1,0 +1,55 @@
+<rml>
+<head>
+    <title>Search</title>
+    <link type="text/rcss" href="common.rcss"/>
+    <link type="text/rcss" href="inventory.rcss"/>
+    <style>
+        .cols { bottom: 84dp; }
+        .col-half { flex: 1; display: flex; flex-direction: column; }
+        .cb-foot {
+            position: absolute; left: 22dp; right: 22dp; bottom: 16dp;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .cb-foot .btn { font-size: 21dp; min-height: 54dp; line-height: 50dp; padding: 0 30dp; }
+    </style>
+</head>
+<body data-space="screen"
+      data-snd-open="interface\inv_open"
+      data-snd-close="interface\inv_close"
+      data-snd-move="interface\inv_slot">
+<div id="stage">
+    <div class="top-bar">
+        <div class="title"><span id="our-name">Рюкзак</span> — <span id="other-name">Обыск</span></div>
+        <div class="top-meta">
+            <span id="weight"></span>
+            <span id="our-money"></span>
+        </div>
+    </div>
+
+    <div class="cols">
+        <div class="col col-half">
+            <div class="sec-hdr">Мой рюкзак</div>
+            <div class="grid-scroll scroll">
+                <div id="dd-our" class="grid-box" data-cells-x="11" data-cells-y="16" data-cell-w="90" data-cell-h="90" data-bg="1" data-gap="3" data-pad="4" data-unlimited="1"></div>
+            </div>
+        </div>
+        <div class="col col-half">
+            <div class="sec-hdr" id="their-cap">Содержимое</div>
+            <div class="grid-scroll scroll">
+                <div id="dd-other" class="grid-box" data-cells-x="11" data-cells-y="16" data-cell-w="90" data-cell-h="90" data-bg="1" data-gap="3" data-pad="4" data-unlimited="1"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="cb-foot">
+        <div id="take-all" class="btn">Взять всё</div>
+        <div id="cb-leave" class="btn">Закрыть</div>
+    </div>
+
+    <div id="descr"></div>
+    <div id="descr2"></div>
+    <div id="ctx"></div>
+    <div id="padmenu" data-t-quick="В быстрый слот..." data-t-choose="Выбрать" data-t-drop="Выбросить" data-t-cancel="Отмена"></div>
+</div>
+</body>
+</rml>

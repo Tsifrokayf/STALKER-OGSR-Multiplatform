@@ -1,0 +1,22 @@
+<rml>
+<head>
+    <title>Loading</title>
+    <link type="text/rcss" href="common.rcss"/>
+  <link type="text/rcss" href="loading.rcss"/>
+</head>
+<body>
+    <div class="gauge-box">
+        <div id="dial">
+            <div id="needle"></div>
+        </div>
+        <div id="percent">0</div>
+    </div>
+
+    <div class="load-bottom">
+        <div id="level-name"></div>
+        <div class="load-rule"></div>
+        <div id="level-desc"></div>
+        <div id="stage"></div>
+    </div>
+</body>
+</rml>

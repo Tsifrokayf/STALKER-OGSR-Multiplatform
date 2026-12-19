@@ -1,0 +1,41 @@
+<rml>
+<head>
+    <title>touch</title>
+    <link type="text/rcss" href="touch.rcss"/>
+</head>
+<body id="touch">
+    <!-- Floating left thumbstick (push past outer ring = sprint) -->
+    <div id="t-stick"><div id="t-knob"/></div>
+
+    <!-- Compact top-right utility strip -->
+    <div id="t-torch" class="tbtn util">СВЕТ</div>
+    <div id="t-pda"   class="tbtn util">КПК</div>
+    <div id="t-inv"   class="tbtn util">ИНВ</div>
+    <div id="t-pause" class="tbtn util util-sq">II</div>
+
+    <!-- Contextual interaction pill (only shown when aiming at NPC/loot/door) -->
+    <div id="t-use" class="tbtn pill off" data-take="ВЗЯТЬ" data-talk="ГОВОРИТЬ" data-search="ОБЫСК"
+         data-open="ОТКРЫТЬ" data-drive="СЕСТЬ" data-drag="ТАЩИТЬ" data-use="ИСПОЛЬЗ.">ВЗЯТЬ</div>
+
+    <!-- Ergonomic right-thumb combat & movement arc -->
+    <div id="t-weapon" class="tbtn mid">ОРУЖИЕ</div>
+    <div id="t-reload" class="tbtn mid">ПЕРЕЗАР.</div>
+    <div id="t-jump"   class="tbtn mid">ПРЫЖОК</div>
+    <div id="t-crouch" class="tbtn mid">ПРИСЕД</div>
+    <div id="t-aim"    class="tbtn mid">ПРИЦЕЛ</div>
+    <div id="t-fire"   class="tbtn big">ОГОНЬ</div>
+
+    <!-- Interactive HUD layout editor toolbar (shown only while editing) -->
+    <div id="t-edit-bar">
+        <div id="te-info">Перетащите любую кнопку пальцем</div>
+        <div class="te-row">
+            <div id="te-sdec" class="te-btn">Размер -</div>
+            <div id="te-sinc" class="te-btn">Размер +</div>
+            <div id="te-odec" class="te-btn">Прозр. -</div>
+            <div id="te-oinc" class="te-btn">Прозр. +</div>
+            <div id="te-reset" class="te-btn te-warn">Сброс</div>
+            <div id="te-done" class="te-btn te-ok">Сохранить</div>
+        </div>
+    </div>
+</body>
+</rml>

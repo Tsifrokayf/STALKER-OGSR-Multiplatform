@@ -1,0 +1,81 @@
+<rml>
+<head>
+    <title>HUD</title>
+    <link type="text/rcss" href="common.rcss"/>
+    <link type="text/rcss" href="hud.rcss"/>
+</head>
+<body>
+    <!-- Top-left circular minimap (tap opens PDA map) -->
+    <div id="map">
+        <div id="map-view" data-round="1"></div>
+        <div id="map-compass">N</div>
+        <div id="map-dist"></div>
+    </div>
+
+    <!-- Top-left vitals & stealth right beside minimap (zero overlap with touch buttons) -->
+    <div class="hud-vitals">
+        <div class="bar-row">
+            <span class="bar-lbl lbl-hp">HP</span>
+            <div class="bar-bg"><div id="hp-fill"></div></div>
+        </div>
+        <div id="armor">
+            <div class="bar-row">
+                <span class="bar-lbl lbl-ar">БР</span>
+                <div class="bar-bg"><div id="ar-fill"></div></div>
+            </div>
+        </div>
+        <div id="car" style="display:none;">
+            <div class="bar-row">
+                <span class="bar-lbl lbl-car">АВТО</span>
+                <div class="bar-bg"><div id="car-fill"></div></div>
+            </div>
+        </div>
+        <div id="motion">
+            <div class="mbar-row"><span class="mbar-lbl">ВЫН</span><div class="mbar"><div id="st-fill"></div></div></div>
+            <div class="mbar-split">
+                <div class="mbar-half"><span class="mbar-lbl-sm">ШУМ</span><div class="mbar"><div id="no-fill"></div></div></div>
+                <div class="mbar-half"><span class="mbar-lbl-sm">СВТ</span><div class="mbar"><div id="li-fill"></div></div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tutorial card (top center) -->
+    <div id="tutorial"><div id="tut-text"></div></div>
+
+    <!-- News feed (left middle, cleanly above virtual stick) -->
+    <div id="news"></div>
+
+    <!-- Contextual world hint & pickup icon -->
+    <div id="hint"></div>
+    <div id="pickup"></div>
+
+    <!-- Warning badges (right edge cleanly below top utility buttons) -->
+    <div class="warn-strip">
+        <div id="ico-1" class="wico wico-red">КЛИН</div>
+        <div id="ico-2" class="wico wico-green">РАД</div>
+        <div id="ico-3" class="wico wico-red">КРОВЬ</div>
+        <div id="ico-4" class="wico">ГОЛОД</div>
+        <div id="ico-5" class="wico wico-psi">ПСИ</div>
+        <div id="ico-6" class="wico">GOD</div>
+        <div id="ico-7" class="wico">ЖАЖДА</div>
+        <div id="ico-weight" class="wico">ПЕРЕГРУЗ</div>
+        <div id="flash-0" class="wico wico-info">КПК</div>
+        <div id="flash-1" class="wico wico-info">СООБЩ.</div>
+    </div>
+
+    <!-- Bottom-center weapon & ammo card (completely clear of stick and right thumb arc) -->
+    <div id="weapon">
+        <div class="wpn-top">
+            <span id="w-name"></span>
+            <span id="w-mode" data-t-gl="ПГ"></span>
+        </div>
+        <div class="wpn-ammo">
+            <div class="wpn-nums">
+                <span id="w-mag"></span><span id="w-res"></span><span id="w-count"></span>
+            </div>
+            <div id="w-icon"></div>
+        </div>
+        <div id="w-type"></div>
+    </div>
+</body>
+</rml>

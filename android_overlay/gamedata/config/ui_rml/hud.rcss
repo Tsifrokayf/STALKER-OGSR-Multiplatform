@@ -1,0 +1,302 @@
+/* OGSR Android Mobile-Optimized HUD (Space::InGame) */
+body {
+    width: 100%;
+    height: 100%;
+    font-size: 14dp;
+}
+
+/* Minimap (top-left) */
+#map {
+    position: absolute;
+    left: 16dp;
+    top: 14dp;
+    width: 146dp;
+    height: 146dp;
+    background-color: rgba(14, 16, 13, 210);
+    border: 2dp rgba(182, 160, 112, 195);
+    border-radius: 73dp;
+}
+
+#map-view {
+    position: absolute;
+    left: 5dp;
+    top: 5dp;
+    width: 132dp;
+    height: 132dp;
+    border-radius: 66dp;
+}
+
+#map-compass {
+    position: absolute;
+    left: 59dp;
+    top: -8dp;
+    width: 24dp;
+    height: 18dp;
+    line-height: 18dp;
+    text-align: center;
+    font-size: 11dp;
+    background-color: rgba(16, 18, 15, 225);
+    border: 1dp rgba(206, 164, 72, 200);
+    border-radius: 9dp;
+    color: #f6ce68;
+}
+
+#map-dist {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -20dp;
+    text-align: center;
+    font-size: 12dp;
+    color: #e6dac0;
+}
+
+/* Vitals & Stealth Card (top-left beside minimap) */
+.hud-vitals {
+    position: absolute;
+    left: 174dp;
+    top: 16dp;
+    width: 224dp;
+    background-color: rgba(14, 16, 13, 198);
+    border: 1dp rgba(164, 146, 104, 160);
+    border-radius: 6dp;
+    padding: 8dp 10dp;
+}
+
+.bar-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 6dp;
+}
+
+.bar-lbl {
+    display: block;
+    width: 34dp;
+    font-size: 12dp;
+    color: #d8ccb0;
+}
+
+.lbl-hp  { color: #f08a7e; }
+.lbl-ar  { color: #7ec2f4; }
+.lbl-car { color: #f0be5c; }
+
+.bar-bg {
+    display: block;
+    flex: 1;
+    height: 11dp;
+    background-color: rgba(34, 36, 30, 235);
+    border: 1dp rgba(98, 90, 70, 160);
+    border-radius: 3dp;
+    overflow: hidden;
+}
+
+#hp-fill  { display: block; height: 100%; width: 100%; background-color: #d84032; }
+#ar-fill  { display: block; height: 100%; width: 0%;   background-color: #469ee0; }
+#car-fill { display: block; height: 100%; width: 100%; background-color: #e0a038; }
+
+#motion {
+    margin-top: 2dp;
+    padding-top: 5dp;
+    border-top: 1dp rgba(110, 102, 78, 110);
+}
+
+.mbar-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 5dp;
+}
+
+.mbar-lbl {
+    display: block;
+    width: 34dp;
+    font-size: 11dp;
+    color: #9ecce8;
+}
+
+.mbar-split {
+    display: flex;
+    align-items: center;
+}
+
+.mbar-half {
+    display: flex;
+    align-items: center;
+    flex: 1;
+}
+
+.mbar-half:first-child {
+    margin-right: 8dp;
+}
+
+.mbar-lbl-sm {
+    display: block;
+    width: 28dp;
+    font-size: 10dp;
+    color: #afa488;
+}
+
+.mbar {
+    display: block;
+    flex: 1;
+    height: 7dp;
+    background-color: rgba(34, 36, 30, 230);
+    border-radius: 3dp;
+    overflow: hidden;
+}
+
+#st-fill { display: block; height: 100%; width: 100%; background-color: #5ab2ee; }
+#no-fill { display: block; height: 100%; width: 0%;   background-color: #e2ad46; }
+#li-fill { display: block; height: 100%; width: 0%;   background-color: #ebe28c; }
+
+/* News feed (left middle, above virtual stick) */
+#news {
+    position: absolute;
+    left: 16dp;
+    top: 184dp;
+    width: 382dp;
+}
+
+.nw {
+    display: flex;
+    background-color: rgba(14, 16, 13, 205);
+    border-left: 3dp #e4b24c;
+    border-radius: 4dp;
+    padding: 7dp 9dp;
+    margin-bottom: 6dp;
+    transition: opacity 0.6s linear-in;
+}
+
+.nw.out { opacity: 0; }
+.nw-ico { display: block; width: 42dp; height: 34dp; margin-right: 8dp; }
+.nw-ico.none { display: none; }
+.nw-head { font-size: 11dp; color: #ecc672; margin-bottom: 2dp; }
+.nw-who { margin-right: 8dp; }
+.nw-time { color: #9c927a; }
+.nw-text { font-size: 12dp; color: #e2d8be; line-height: 1.25; }
+
+/* Contextual Use hint (center lower, above weapon pill) */
+#hint {
+    display: none;
+    position: absolute;
+    left: 28%;
+    right: 28%;
+    bottom: 114dp;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+}
+
+.hk-row {
+    background-color: rgba(14, 16, 13, 210);
+    border: 1dp rgba(176, 158, 114, 165);
+    border-radius: 5dp;
+    padding: 4dp 12dp;
+    margin-bottom: 4dp;
+}
+
+.hk {
+    display: inline-block;
+    padding: 1dp 6dp;
+    margin-right: 6dp;
+    background-color: rgba(218, 168, 58, 230);
+    border-radius: 3dp;
+    color: #14130f;
+    font-size: 12dp;
+}
+
+.hk-txt { font-size: 13dp; color: #ece0c4; }
+
+/* Tutorial card (top center, clear of minimap and top-right strip) */
+#tutorial {
+    display: none;
+    position: absolute;
+    left: 416dp;
+    right: 300dp;
+    top: 16dp;
+    background-color: rgba(14, 16, 13, 224);
+    border: 1dp rgba(202, 162, 76, 195);
+    border-radius: 6dp;
+    padding: 9dp 14dp;
+    text-align: center;
+}
+
+#tut-text { font-size: 14dp; color: #ece0c4; line-height: 1.3; }
+
+/* Bottom-center Weapon & Ammo card (completely clear of stick and right buttons) */
+#weapon {
+    position: absolute;
+    left: 50%;
+    margin-left: -148dp;
+    bottom: 14dp;
+    width: 296dp;
+    background-color: rgba(14, 16, 13, 202);
+    border: 1dp rgba(164, 146, 104, 165);
+    border-radius: 6dp;
+    padding: 7dp 12dp;
+}
+
+#weapon.empty #w-mag {
+    color: #ee5844;
+}
+
+.wpn-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+}
+
+#w-name { font-size: 12dp; color: #d8ccb0; }
+#w-mode { font-size: 11dp; color: #f2c45a; }
+
+.wpn-ammo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 2dp;
+}
+
+.wpn-nums {
+    display: flex;
+    align-items: baseline;
+}
+
+#w-mag   { font-size: 26dp; color: #f6e2ae; }
+#w-res   { font-size: 16dp; color: #b4a88c; margin-left: 6dp; }
+#w-count { font-size: 15dp; color: #dfd4b8; }
+#w-type  { font-size: 11dp; color: #a89d82; margin-top: 1dp; }
+#w-icon  { display: block; width: 52dp; height: 26dp; }
+
+/* Warning badges (right edge cleanly below top utility buttons) */
+.warn-strip {
+    position: absolute;
+    right: 16dp;
+    top: 78dp;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+
+.wico {
+    display: none;
+    padding: 3dp 10dp;
+    margin-bottom: 5dp;
+    background-color: rgba(18, 20, 16, 215);
+    border: 1dp rgba(206, 158, 62, 195);
+    border-radius: 4dp;
+    font-size: 11dp;
+    color: #f4c860;
+}
+
+.wico-red   { border-color: #e45c4c; color: #ff8a7a; }
+.wico-green { border-color: #8ad64e; color: #aef074; }
+.wico-psi   { border-color: #b478ec; color: #cfa2ff; }
+.wico-info  { border-color: #6cb8e8; color: #96d2f8; }
+
+#pickup {
+    display: none;
+    position: absolute;
+    left: 46%;
+    top: 56%;
+    width: 64dp;
+    height: 48dp;
+}
