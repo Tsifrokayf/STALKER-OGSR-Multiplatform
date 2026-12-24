@@ -1,161 +1,131 @@
-<h1 align="center">OGSR 2</h1>
+<h1 align="center">S.T.A.L.K.E.R. OGSR — Multiplatform Edition (Android / macOS / iOS / Linux / Switch / Windows)</h1>
 
 <p align="center">
-  <b>Движок X-Ray для «S.T.A.L.K.E.R.: Тень Чернобыля» на Vulkan — ПК, Nintendo Switch, Android, Linux</b><br>
-  <i>X-Ray engine for S.T.A.L.K.E.R.: Shadow of Chernobyl, rebuilt on Vulkan for PC, Nintendo Switch, Android and Linux</i>
+  <b>Нативный кроссплатформенный порт движка OGSR («S.T.A.L.K.E.R.: Тень Чернобыля» и моды OGSR 2024–2026) на Vulkan 1.3</b><br>
+  Android ARM64 · macOS Apple Silicon · iOS / iPadOS · Linux x86_64 / ARM64 (Steam Deck / PS4 Linux) · Nintendo Switch · Windows x64
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/API-Vulkan%201.3-AC162C?style=flat-square&logo=vulkan&logoColor=white" alt="Vulkan 1.3">
+  <img src="https://img.shields.io/badge/Android-ARM64%20Vulkan%201.3-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android ARM64">
+  <img src="https://img.shields.io/badge/macOS%20%26%20iOS-MoltenVK%20Metal-000000?style=flat-square&logo=apple&logoColor=white" alt="Apple Silicon / iOS">
+  <img src="https://img.shields.io/badge/Linux%20%2F%20Switch-Vulkan%201.3-FCC624?style=flat-square&logo=linux&logoColor=black" alt="Linux / Switch">
+  <img src="https://img.shields.io/badge/Upscalers-FSR%20%7C%20XeSS%20%7C%20OptiScaler%20%7C%20Magpie%20%7C%20FG-1E88E5?style=flat-square" alt="Upscalers & FrameGen">
   <img src="https://img.shields.io/badge/C%2B%2B-20-00599C?style=flat-square&logo=cplusplus&logoColor=white" alt="C++20">
-  <img src="https://img.shields.io/badge/Windows-x64-0078D6?style=flat-square&logo=windows&logoColor=white" alt="Windows x64">
-  <img src="https://img.shields.io/badge/Switch-homebrew-E60012?style=flat-square&logo=nintendoswitch&logoColor=white" alt="Nintendo Switch homebrew">
-  <img src="https://img.shields.io/badge/Android-arm64-3DDC84?style=flat-square&logo=android&logoColor=white" alt="Android arm64">
-  <img src="https://img.shields.io/badge/status-в%20разработке-orange?style=flat-square" alt="status: work in progress">
 </p>
 
 <p align="center">
   <a href="https://github.com/Tsifrokayf"><img src="https://img.shields.io/badge/автор-Tsifrokayf-181717?style=flat-square&logo=github&logoColor=white" alt="Author: Tsifrokayf"></a>
+  <a href="https://github.com/Tsifrokayf/STALKER-OGSR-Multiplatform/releases"><img src="https://img.shields.io/badge/Скачать-APK%20%7C%20IPA%20%7C%20macOS-F57C00?style=flat-square" alt="Releases"></a>
 </p>
 
 <p align="center">
-  <a href="#русский"><b>Русский</b></a> · <a href="#english"><b>English</b></a>
+  <a href="#русский"><b>Русский</b></a> · <a href="#android-порт-arm64--vulkan-13"><b>Android</b></a> · <a href="#все-поддерживаемые-платформы"><b>Все платформы</b></a> · <a href="#установка-и-запуск"><b>Установка</b></a> · <a href="#english"><b>English</b></a>
 </p>
 
 ---
 
 ## Русский
 
-**OGSR 2** — продолжение [OGSR Engine](https://github.com/OGSR/OGSR-Engine): тот же движок «Тени Чернобыля»,
-но с новым рендером на Vulkan, единым кодом для нескольких платформ и переписанными узкими местами
-(ИИ, звук, интерфейс, загрузка). Цель — играть в моды на OGSR на ПК и на портативных устройствах со стабильными 60 кадрами.
+**S.T.A.L.K.E.R. OGSR — Multiplatform Edition** — нативный порт движка **OGSR** с форвардным рендером **Vulkan 1.3**, полноценным **Android-портом** (с лаунчером, менеджером сборок/модов, апскейлерами, генерацией кадров и тач-интерфейсом) и единой кодовой базой для **Android, macOS Apple Silicon, iOS/iPadOS, Linux (ПК / Steam Deck / PS4 Linux), Nintendo Switch и Windows x64**.
 
-> [!WARNING]
-> Проект в активной разработке. Ветка `main` собирается, но отдельные системы (порты Switch и Android,
-> новый боевой ИИ) ещё не доведены. Готовых сборок пока нет.
+> Отдельные консольные порты для консолей Sony без Vulkan:
+> - **PlayStation 3 (Cell PPU + RSX 720p, `.pkg`):** [Tsifrokayf/STALKER-OGSR-PS3](https://github.com/Tsifrokayf/STALKER-OGSR-PS3)
+> - **PlayStation Vita (ARMv7 + vitaGL, `.vpk`):** [Tsifrokayf/STALKER-OGSR-Vita](https://github.com/Tsifrokayf/STALKER-OGSR-Vita)
 
-### Что нового по сравнению с OGSR
+---
 
-| Область | Что сделано |
-|---|---|
-| **Рендер** | Форвардный рендер на Vulkan вместо D3D11; bindless-материалы мира, VSM-тени, дальняя тень в фоне, LOD скинов, туман и дождь с намоканием, DLSS (Streamline/NGX) и FSR |
-| **Платформы** | Один код на все платформы: Switch и Android — это пресет настроек, а не копия движка. Сборка Switch (`.nro`, devkitPro + mesa/NVK), Android (`libmain.so`, NDK + SDL2), первый Linux-бинарь |
-| **Интерфейс** | Меню, инвентарь, торговля, диалоги, КПК, экран загрузки и всплывающие сообщения на [RmlUi](https://github.com/mikke89/RmlUi) (HTML/CSS), управление с геймпада, колесо оружия |
-| **ИИ** | Боевой ИИ v2: запрос позиций, командир боя, «запечённые» дома из AI-сетки, карта угрозы; слух и зрение NPC с учётом того, заметили ли игрока |
-| **Звук** | Глухость за стенами, HDR-микс, распространение звука по AI-сетке, автоматический реверб; на Switch — свой драйвер на DSP (audren) |
-| **Производительность** | Сборщик Lua без рывков (финализаторы luabind вне атомарной фазы), быстрый спавн NPC, фоновая предзагрузка, приоритеты потоков, аим-ассист для геймпада |
-| **Сеть** | Транспорт на GameNetworkingSockets (`xrOnlineNet`) — основа для совместной игры |
-| **Обновления** | Встроенный апдейтер: проверяет GitHub Releases этого репозитория, качает сборку с подписанным манифестом (Ed25519) и подменяет файлы при следующем запуске — на ПК, Switch и Android |
+### Android-порт (ARM64 / Vulkan 1.3)
 
-### Платформы
+Подробная документация Android-порта — в [README_ANDROID.md](README_ANDROID.md).
 
-| Платформа | Состояние | Как собрать |
-|---|---|---|
-| Windows x64 | ✅ основная | Visual Studio 2022, `Engine.sln` — см. [docs/BUILD_VULKAN.md](docs/BUILD_VULKAN.md) |
-| Nintendo Switch (homebrew) | 🟡 играбельно, оптимизация | CMake + `cmake/toolchain-switch.cmake` (devkitPro) |
-| Android arm64 | 🟠 запуск движка | `ogsr_engine/cmake/android/build.sh` (NDK 27, SDL2) |
-| Linux | 🟠 первый бинарь | `ogsr_engine/CMakeLists.txt` + `cmake/toolchain-aarch64-linux-clang.cmake` |
+- **Нативный движок (`libmain.so` + `libSDL2.so`, `arm64-v8a`, 16 КБ выравнивание под Android 15/16):**
+  - Полный OGSR Engine (C++20): `xrCore`, `xrCDB`, `xrParticles`, `xrSound` (OpenAL Soft / OpenSL ES), `LuaJIT 2.1` (ARM64), `Luabind`, `ODE`, `libsquashfs` (`.db*`, `.sq_*`, `.xdb*`, `.xsq*`), `zstd`, `lz4`, `lzo`, `mimalloc`, `RmlUi 6.2` + `FreeType`.
+  - Форвардный **Vulkan 1.3** рендер (264 `.spv` шейдера) + автоматический **CPU-фоллбэк BC1–BC7 (`bcdec`)** для мобильных GPU без аппаратного S3TC/BC.
+  - Расширенная поддержка современных **OGSR-модов и сборок 2024–2026** (совместимость скриптов/движковых правок, **менеджер папок с модами/сборками** с автоопределением названия и версии и быстрым переключением в лаунчере).
+- **Апскейлеры, генерация кадров и автонастройка под 60 FPS:**
+  - Интегрированы апскейлеры и алгоритмы **OptiScaler**, **Magpie**, **FSR**, **XeSS**, **DLSS/NPU-ускорение** с отдельными настройками **качества апскейла** и **разрешения рендера** (отображение реального разрешения).
+  - **Генерация кадров (Vulkan Optical Flow / Frame Generation)** + режимы сравнения с Qualcomm/NPU-путями.
+  - **Автонастройка графики под 60 FPS:** измеряет реальную нагрузку эффектов на GPU/CPU и подбирает оптимальный профиль без снижения разрешения ниже FullHD.
+  - Расширенное меню графики с описанием влияния каждого параметра и его нагрузки на производительность + подробный счётчик FPS/frametime.
+- **Тач-управление, геймпад и исправления геймплея:**
+  - Три режима управления: встроенный **RmlUi Touch**, классический настраиваемый оверлей с **интерактивным редактором расположения кнопок**, и **геймпад / клавиатура+мышь** — экранные подсказки автоматически подстраиваются под активный источник ввода.
+  - Перетаскивание предметов пальцем в инвентаре, исправленные карта/маркер игрока в КПК, фикс кнопки взаимодействия (дверь/Сидорович), корректные тени и кэш теней без «квадратов», дождь не идёт в помещениях, исправлены молнии, отображение тела от 1-го лица и высота камеры, убран чёрный экран при сворачивании приложения.
 
-### Сборка под Windows
+---
 
-Нужно: **Visual Studio 2022** (нагрузка «Разработка классических приложений на C++» + ATL),
-**[Vulkan SDK](https://vulkan.lunarg.com) 1.3+** с заданной переменной `VULKAN_SDK`, **Git**.
+### Все поддерживаемые платформы
 
-```bat
-git clone https://github.com/Tsifrokayf/STALKER-OGSR-Multiplatform.git
-cd STALKER-OGSR-Multiplatform
-Update_Components.cmd
+Подробности по сборке для всех ОС — в [README_MULTIPLATFORM.md](README_MULTIPLATFORM.md).
+
+| Платформа | Архитектура | Рендер | Управление | Релиз / Артефакт |
+|---|---|---|---|---|
+| **Android 10–16** | `arm64-v8a` | Vulkan 1.3 (нативный + `bcdec`) | Тач + редактор HUD + геймпад + клава/мышь | `ogsr-android-arm64.apk` |
+| **macOS 13.3+ (Apple Silicon)** | `arm64` | Vulkan 1.3 → Metal (**MoltenVK**) | Клава/мышь + геймпад | `STALKER-OGSR-macOS-arm64-Tsifrokayf.tar.gz` |
+| **iOS / iPadOS 16.4+** | `arm64` | Vulkan 1.3 → Metal (**MoltenVK**) | Тач (RmlUi) + MFi / Xbox / DualSense | `STALKER-OGSR-iOS-arm64-unsigned-Tsifrokayf.ipa` |
+| **Linux x86_64** (ПК, Steam Deck, PS4 Linux) | `x86_64` | Vulkan 1.3 (Mesa RADV / NVIDIA) | Клава/мышь + геймпад | `scripts/build_linux.sh` / CI |
+| **Linux ARM64** (RPi 5, Orange Pi) | `aarch64` | Vulkan 1.3 (Mesa V3DV / PanVK / NVK) | Клава/мышь + геймпад | `scripts/build_linux.sh` / CI |
+| **Nintendo Switch** (Horizon / Atmosphere) | `aarch64` | Vulkan 1.3 (Mesa NVK) | Joy-Con / Pro Controller / Тач | `scripts/build_switch.sh` / CI |
+| **Windows x64** | `x86_64` | Vulkan 1.3 | Клава/мышь + геймпад | `Engine.sln` (VS 2022) |
+
+---
+
+### Установка и запуск
+
+> Требуется ваша легальная копия **«S.T.A.L.K.E.R.: Тень Чернобыля» (1.0006)** и/или выбранный мод на базе OGSR. Игровые ресурсы в репозитории не распространяются.
+
+- **Android:**
+  1. Скачайте APK из [Releases](https://github.com/Tsifrokayf/STALKER-OGSR-Multiplatform/releases) и установите на телефон.
+  2. Скопируйте архивы игры (`gamedata.db0..dbd`, `gamedata/`, `mods/`) в `/sdcard/OGSR/` (или добавьте любую папку со сборкой/модом в менеджере сборок внутри лаунчера).
+  3. Выберите пресет или запустите **Автонастройку под 60 FPS** и нажмите **«ЗАПУСТИТЬ OGSR»**.
+- **macOS (Apple Silicon):** распакуйте `STALKER-OGSR-macOS-arm64-Tsifrokayf.tar.gz`, положите ресурсы игры в `~/STALKER-OGSR` (или укажите `OGSR_GAME_PATH`) и запустите `STALKER-OGSR.app`.
+- **iOS / iPadOS:** установите `.ipa` через **AltStore / SideStore / TrollStore / Sideloadly**, скопируйте ресурсы в приложение **«Файлы» → На iPhone/iPad → S.T.A.L.K.E.R. OGSR**.
+- **Linux / Steam Deck / Switch:** см. [README_MULTIPLATFORM.md](README_MULTIPLATFORM.md).
+- **Windows x64:** Visual Studio 2022 + Vulkan SDK 1.3+ → `Update_Components.cmd` → `Engine.sln` (`Release | x64`), см. [docs/BUILD_VULKAN.md](docs/BUILD_VULKAN.md).
+
+---
+
+### Сборка из исходников
+
+```bash
+# Android ARM64 (зависимости -> libmain.so + libSDL2.so -> подписанный APK)
+bash scripts/build_all_android.sh
+
+# macOS Apple Silicon
+bash scripts/build_macos.sh
+
+# iOS / iPadOS arm64
+bash scripts/fetch_all_deps.sh ios && bash scripts/build_ios.sh
+
+# Linux x86_64 / ARM64
+bash scripts/build_linux.sh
+
+# Nintendo Switch (.nro)
+bash scripts/build_switch.sh
 ```
 
-Затем вручную поставить зависимости, которые скрипт не качает сам (RmlUi + freetype, AMD FidelityFX SDK,
-Streamline, meshoptimizer) — точные команды записаны комментариями в `Update_Components.cmd`.
-После этого открыть `Engine.sln`, выбрать `Release | x64` и собрать решение.
-
-Скомпилированные шейдеры (`*.spv`) лежат в репозитории, glslc для запуска не нужен.
-Подробности, деплой в игру и частые ошибки — в [docs/BUILD_VULKAN.md](docs/BUILD_VULKAN.md).
-
-### Структура репозитория
-
-```
-ogsr_engine/        исходники движка
-  xr_3da/           ядро и главный цикл
-  xrCore/ xrCDB/    базовые библиотеки, коллизии
-  xrGame/           игровая логика, ИИ, интерфейс RmlUi
-  Layers/xrRenderVulkan/   рендер на Vulkan
-  xrSound/          звук (OpenAL, audren на Switch)
-  xrOnlineNet/      сетевой транспорт
-  android/ cmake/   сборка Android, Switch, Linux
-3rd_party/          сторонние библиотеки (часть подтягивает Update_Components.cmd)
-Game/               ресурсы движка (gamedata)
-_tools/             утилиты: упаковка ресурсов для Switch, выпуск обновлений (update/), разбор профилей, шрифты UI
-docs/               документация по сборке
-```
-
-### Лицензия
-
-Код движка основан на исходниках X-Ray от GSC Game World и распространяется на условиях
-[LICENSE.md](LICENSE.md): **только некоммерческое использование**, с сохранением уведомления об авторских правах.
-Сторонние библиотеки в `3rd_party/` — под своими лицензиями.
-
-Проект не связан с Nintendo, GSC Game World или AMD/NVIDIA. Для игры нужна своя легальная копия
-«S.T.A.L.K.E.R.: Тень Чернобыля»; ресурсы игры в репозитории не распространяются.
-
-### Автор порта
-
-**Tsifrokayf** — мультиплатформенный порт (Android, macOS Apple Silicon, iOS/iPadOS, Linux, Switch), мобильный лаунчер и менеджер сборок/модов, апскейлеры (FSR/DLSS/XeSS/OptiScaler/Magpie/Qualcomm) + FrameGen, автонастройка графики и исправления. Подробности: [README_MULTIPLATFORM.md](README_MULTIPLATFORM.md).
-
-### Благодарности
-
-Всем, на чьей работе стоит этот движок: [babasha](https://github.com/babasha), [lesad710](https://github.com/lesad710), команде [OGSR](https://github.com/OGSR/OGSR-Engine) и её
-[участникам](https://github.com/OGSR/OGSR-Engine/graphs/contributors), а также
-[Im-dex](https://github.com/Im-dex), [SkyLoader](https://github.com/SkyLoaderr), [Shoker](https://github.com/ShokerStlk),
-[OpenXRay](https://github.com/OpenXRay/xray-16), [vTurbine](https://github.com/vTurbine), [solbjorn](https://github.com/solbjorn),
-[abramcumner](https://github.com/abramcumner), [ForserX](https://github.com/ForserX), [Xottab-DUTY](https://github.com/Xottab-DUTY),
-[morrey](https://github.com/morrey), [Anomaly](https://bitbucket.org/anomalymod/xray-monolith),
-[Alpet & KD](https://github.com/joye-ramone/xray_xp_dev), [CoC-Xray](https://github.com/revolucas/CoC-Xray),
-авторам [RmlUi](https://github.com/mikke89/RmlUi), [devkitPro](https://devkitpro.org) и [mesa](https://mesa3d.org).
+Также доступен готовый облачный CI-пайплайн для GitHub Actions: [ci/build-all-platforms.yml](ci/build-all-platforms.yml).
 
 ---
 
 ## English
 
-**OGSR 2** continues [OGSR Engine](https://github.com/OGSR/OGSR-Engine): the same Shadow of Chernobyl engine with a new
-Vulkan renderer, a single codebase for several platforms, and rewritten hot spots (AI, audio, UI, loading).
-The goal is to play OGSR-based mods on PC and handhelds at a stable 60 fps.
+**S.T.A.L.K.E.R. OGSR — Multiplatform Edition** is a native **Vulkan 1.3** cross-platform port of the **OGSR Engine** (*S.T.A.L.K.E.R.: Shadow of Chernobyl* and 2024–2026 OGSR mods) targeting **Android ARM64**, **macOS Apple Silicon**, **iOS/iPadOS**, **Linux x86_64/ARM64 (Steam Deck / PS4 Linux)**, **Nintendo Switch**, and **Windows x64**.
 
-> [!WARNING]
-> Work in progress. `main` builds, but the Switch and Android ports and the new combat AI are not finished. No binary releases yet.
+> Dedicated ports for legacy Sony consoles without Vulkan:
+> - **PlayStation 3 (Cell PPU + RSX 720p, `.pkg`):** [Tsifrokayf/STALKER-OGSR-PS3](https://github.com/Tsifrokayf/STALKER-OGSR-PS3)
+> - **PlayStation Vita (ARMv7 + vitaGL, `.vpk`):** [Tsifrokayf/STALKER-OGSR-Vita](https://github.com/Tsifrokayf/STALKER-OGSR-Vita)
 
-**Highlights**
+### Highlights
 
-- **Vulkan forward renderer** replacing D3D11: bindless world materials, VSM shadows, async far shadow, skinned LODs, fog, rain and wetness, DLSS and FSR.
-- **One codebase, many targets**: Windows x64, Nintendo Switch homebrew (`.nro`, devkitPro + mesa/NVK), Android arm64 (NDK + SDL2), Linux. Handheld targets are a settings preset, not a fork.
-- **RmlUi interface**: main menu, inventory, trade, dialogs, PDA, loading screen and HUD news in HTML/CSS, full gamepad support, weapon wheel.
-- **Combat AI v2**: position queries, squad commander, houses baked from the AI mesh, threat map; NPC hearing and sight depend on whether they have noticed the player.
-- **Audio**: occlusion, HDR mix, sound propagation over the AI mesh, automatic reverb; a native DSP (audren) backend on Switch.
-- **Performance**: stall-free Lua GC, fast NPC spawning, background preloading, thread priorities, gamepad aim assist.
-- **Networking**: GameNetworkingSockets transport (`xrOnlineNet`) as the base for co-op.
-- **Updates**: built-in updater that checks this repository's GitHub Releases, downloads an Ed25519-signed build and swaps it in at the next start (PC, Switch, Android).
+- **Android ARM64 Native Port (`ogsr-android-arm64.apk`):** Vulkan 1.3 forward renderer (264 SPIR-V shaders), automatic `bcdec` BC1–BC7 CPU fallback for mobile GPUs, 16 KB ELF page alignment (Android 15/16), multi-mod/build folder switcher with auto-detected name & version, interactive HUD layout editor, drag-and-drop inventory, input-aware on-screen prompts (Touch / Gamepad / KB+M), and resume/shadow/rain/body fixes.
+- **Upscaling, Frame Generation & 60 FPS Auto-Tune:** integrated **OptiScaler**, **Magpie**, **FSR**, **XeSS**, **DLSS/NPU** upscalers with decoupled quality & resolution settings, **Vulkan Optical Flow / NPU Frame Generation**, detailed performance overlay, and automatic 60 FPS hardware tuner (keeping ≥1080p resolution).
+- **Apple Silicon, iOS, Linux, Switch & Windows:** shared C++20 codebase powered by **MoltenVK** (macOS/iOS), **Mesa/Vulkan** (Linux/Steam Deck/Switch), and **RmlUi 6.2** HTML/CSS UI.
+- **Prebuilt Releases:** ready-to-install `.apk`, `.ipa`, and macOS `.tar.gz` available in [Releases](https://github.com/Tsifrokayf/STALKER-OGSR-Multiplatform/releases).
 
-**Building on Windows** — Visual Studio 2022 (Desktop C++ + ATL), Vulkan SDK 1.3+ with `VULKAN_SDK` set, Git:
+---
 
-```bat
-git clone https://github.com/Tsifrokayf/STALKER-OGSR-Multiplatform.git
-cd STALKER-OGSR-Multiplatform
-Update_Components.cmd
-```
+### Автор и благодарности / Author & Credits
 
-Then install the manual dependencies listed as comments in `Update_Components.cmd` (RmlUi + freetype, AMD FidelityFX SDK,
-Streamline, meshoptimizer), open `Engine.sln`, pick `Release | x64` and build. Full guide (in Russian): [docs/BUILD_VULKAN.md](docs/BUILD_VULKAN.md).
-
-**Port Author** — **Tsifrokayf**.
-
-**Credits** — everyone whose work this engine stands on: [babasha](https://github.com/babasha), [lesad710](https://github.com/lesad710), the [OGSR](https://github.com/OGSR/OGSR-Engine) team and
-[contributors](https://github.com/OGSR/OGSR-Engine/graphs/contributors), [OpenXRay](https://github.com/OpenXRay/xray-16),
-[Anomaly](https://bitbucket.org/anomalymod/xray-monolith), [CoC-Xray](https://github.com/revolucas/CoC-Xray) and the people
-listed in the Russian section, plus the authors of [RmlUi](https://github.com/mikke89/RmlUi), [devkitPro](https://devkitpro.org)
-and [mesa](https://mesa3d.org).
-
-**License** — engine code derives from GSC Game World's X-Ray source and is covered by [LICENSE.md](LICENSE.md):
-**non-commercial use only**. Third-party libraries keep their own licenses. Not affiliated with Nintendo, GSC Game World, AMD or NVIDIA.
-You need your own copy of S.T.A.L.K.E.R.: Shadow of Chernobyl; no game assets are distributed here.
+- **Автор порта / Port Author:** **Tsifrokayf**
+- **Благодарности / Credits:** [babasha](https://github.com/babasha), [lesad710](https://github.com/lesad710), [OGSR Engine Team](https://github.com/OGSR/OGSR-Engine), [OpenXRay](https://github.com/OpenXRay/xray-16), [Anomaly](https://bitbucket.org/anomalymod/xray-monolith), [CoC-Xray](https://github.com/revolucas/CoC-Xray), [RmlUi](https://github.com/mikke89/RmlUi), [OptiScaler](https://github.com/optiscaler/OptiScaler), [Magpie](https://github.com/Blinue/Magpie), [bcdec](https://github.com/iOrange/bcdec), [MoltenVK](https://github.com/KhronosGroup/MoltenVK), [devkitPro](https://devkitpro.org) и [Mesa](https://mesa3d.org).
+- **Лицензия / License:** основано на исходниках X-Ray (GSC Game World), распространяется по [LICENSE.md](LICENSE.md) (**только некоммерческое использование / non-commercial use only**). Ресурсы игры в репозитории не распространяются.

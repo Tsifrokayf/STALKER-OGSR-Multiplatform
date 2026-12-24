@@ -16,8 +16,11 @@
 | **Linux ARM64** (RPi 5, Orange Pi, Switch Linux) | `aarch64` | Vulkan 1.3 (Mesa V3DV / PanVK / NVK) | Клава/мышь + геймпад | `STALKER-OGSR-Linux-aarch64-*.tar.gz` |
 | **Nintendo Switch** (Horizon OS / Atmosphere) | `aarch64` | Vulkan 1.3 (Mesa NVK) | Joy-Con / Pro Controller / Тач | `STALKER-OGSR-Switch-*.zip` |
 
-> **Почему нет PS3 и PS Vita?**  
-> OGSR-2 требует 64-bit Little-Endian, **Vulkan 1.3** и 1.5–3 ГБ RAM+VRAM. У PS3 ~200 МБ RAM + Big-Endian Cell + RSX (нет Vulkan), у PS Vita ~300 МБ RAM + 32-bit ARMv7 + OpenGL ES 2.0. На PS4 игра запускается через **PS4 Linux (Linux x86_64 + Mesa RADV Vulkan)**.
+> **Порты для PlayStation 3 и PlayStation Vita:**  
+> Так как PS3 (Cell PPU Big-Endian + NVIDIA RSX, 209 МБ XDR + 234 МБ GDDR3) и PS Vita (ARMv7 + `vitaGL`, 512 МБ RAM) не поддерживают Vulkan 1.3, для них созданы отдельные нативные порты с собственными рендерерами:
+> - **PlayStation 3 (`xrRenderRSX` 720p, `.pkg`):** https://github.com/Tsifrokayf/STALKER-OGSR-PS3
+> - **PlayStation Vita (`xrRenderVitaGL`, `.vpk`):** https://github.com/Tsifrokayf/STALKER-OGSR-Vita
+> - На PS4 движок запускается через **PS4 Linux (Linux x86_64 + Mesa RADV Vulkan)**.
 
 ---
 
