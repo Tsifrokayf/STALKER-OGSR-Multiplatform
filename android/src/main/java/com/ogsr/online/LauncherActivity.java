@@ -8,6 +8,7 @@ import android.app.ProgressDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.FeatureInfo;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -40,15 +41,27 @@ import com.ogsr.online.ModMetadataDetector.ModMeta;
 
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.FileReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /**
  * S.T.A.L.K.E.R. OGSR Native Android Launcher.
@@ -84,6 +97,42 @@ public class LauncherActivity extends Activity {
     private static final String[] FPS_LABELS = { "60 FPS", "120 FPS", "144 FPS", "240 FPS", "Без лимита" };
     private static final String[] FPS_VALUES = { "fpslock60", "fpslock120", "fpslock144", "fpslock240", "nofpslock" };
 
+    private static final String[] UPSCALER_LABELS = {
+        "Выкл (Bilinear)",
+        "Qualcomm SGSR v2 (Temporal)",
+        "AMD FSR 2.2/3 (Temporal)",
+        "NVIDIA NIS (Image Scaling)",
+        "Magpie FSRCNNX (6-pass CNN)",
+        "Magpie CuNNy2 VeryFast (CNN)",
+        "Magpie Jinc2 (EWA AR)",
+        "OptiScaler Output Scaling",
+        "AI Tensor SR (CoopMat/CNN)",
+        "Qualcomm HW SR (Adreno)",
+        "Qualcomm SGSR v1",
+        "AMD FSR 1.0",
+        "AMD CAS"
+    };
+    private static final String[] UPSCALER_VALUES = {
+        "0", "6", "7", "8", "9", "10", "11", "12", "1", "2", "3", "4", "5"
+    };
+
+    private static final String[] UPSCALER_QUAL_LABELS = {
+        "Быстрый (Fast)", "Баланс (Balanced)", "Высокий (High)", "Ультра (Ultra)"
+    };
+    private static final String[] UPSCALER_QUAL_VALUES = { "0", "1", "2", "3" };
+
+    private static final String[] FRAMEGEN_LABELS = {
+        "Выкл",
+        "2x AMD FSR 3 MV (Игровые вектора)",
+        "2x Qualcomm HW OF (Adreno HW)",
+        "2x Fast Gradient (GPU)",
+        "2x Optical Flow (GPU)"
+    };
+    private static final String[] FRAMEGEN_VALUES = { "0", "4", "3", "1", "2" };
+
+    private static final String GITHUB_RELEASES_API =
+        "https://api.github.com/repos/Tsifrokayf/STALKER-OGSR-Multiplatform/releases/latest";
+
     private static final String[] TOUCH_LABELS = {
         "RmlUi встроенный (плавающий стик + колесо оружия)",
         "Классический оверлей (настраиваемые кнопки)",
@@ -106,7 +155,11 @@ public class LauncherActivity extends Activity {
     private Spinner mSpPreset;
     private Spinner mSpScale;
     private Spinner mSpFps;
+    private Spinner mSpUpscaler;
+    private Spinner mSpUpscalerQual;
+    private Spinner mSpFrameGen;
     private Spinner mSpTouch;
+    private CheckBox mCbOverrideGfx;
     private CheckBox mCbAudio;
     private CheckBox mCbNoIntro;
     private CheckBox mCbVkValidation;
@@ -292,6 +345,22 @@ public class LauncherActivity extends Activity {
         makeLabel(gfxCard, "Ограничение FPS:", 13f, Color.rgb(186, 178, 152));
         mSpFps = makeSpinner(gfxCard, FPS_LABELS, mPrefs.getInt("fps_idx", 1));
 
+        makeLabel(gfxCard, "Апскейлер:", 13f, Color.rgb(186, 178, 152));
+        int savedUpIdx = Math.min(Math.max(mPrefs.getInt("upscaler_idx", 1), 0), UPSCALER_VALUES.length - 1);
+        mSpUpscaler = makeSpinner(gfxCard, UPSCALER_LABELS, savedUpIdx);
+
+        makeLabel(gfxCard, "Качество апскейлера:", 13f, Color.rgb(186, 178, 152));
+        int savedUpQIdx = Math.min(Math.max(mPrefs.getInt("upscaler_qual_idx", 2), 0), UPSCALER_QUAL_VALUES.length - 1);
+        mSpUpscalerQual = makeSpinner(gfxCard, UPSCALER_QUAL_LABELS, savedUpQIdx);
+
+        makeLabel(gfxCard, "Генерация кадров 2x:", 13f, Color.rgb(186, 178, 152));
+        int savedFgIdx = Math.min(Math.max(mPrefs.getInt("framegen_idx", 0), 0), FRAMEGEN_VALUES.length - 1);
+        mSpFrameGen = makeSpinner(gfxCard, FRAMEGEN_LABELS, savedFgIdx);
+
+        mCbOverrideGfx = makeCheckBox(gfxCard,
+                "Перезаписывать графику в user.ltx при запуске (выкл = хранить Авто-60 и настройки из игры)",
+                mPrefs.getBoolean("override_gfx", false));
+
         // Controls & Audio Card
         LinearLayout ctlCard = makeCard(root);
         makeSectionTitle(ctlCard, "Управление и звук");
@@ -302,7 +371,7 @@ public class LauncherActivity extends Activity {
         Button btnEditor = makeButton(ctlCard, "Редактор классических кнопок", Color.rgb(42, 48, 38), Color.rgb(228, 218, 192));
         btnEditor.setOnClickListener(v -> startActivity(new Intent(this, ControlLayoutEditorActivity.class)));
 
-        mCbAudio = makeCheckBox(ctlCard, "Включить звук (OpenAL Soft / OpenSL ES)", mPrefs.getBoolean("audio_on", true));
+        mCbAudio = makeCheckBox(ctlCard, "Включить звук (OpenAL Soft / Oboe AAudio + OpenSL)", mPrefs.getBoolean("audio_on", true));
         mCbNoIntro = makeCheckBox(ctlCard, "Пропускать вступительные ролики (-nointro)", mPrefs.getBoolean("nointro", true));
         mCbVkValidation = makeCheckBox(ctlCard, "Vulkan validation (-vk_validation, только для отладки)", mPrefs.getBoolean("vk_val", false));
 
@@ -323,6 +392,20 @@ public class LauncherActivity extends Activity {
 
         Button btnLog = makeButton(advCard, "Открыть лог активной сборки (stderr / xray.log)", Color.rgb(38, 42, 34), Color.rgb(224, 214, 188));
         btnLog.setOnClickListener(v -> showEngineLogDialog(getActiveGameDir(), mProfiles.getActiveProfile().getDisplayName()));
+
+        LinearLayout utilRow = new LinearLayout(this);
+        utilRow.setOrientation(LinearLayout.HORIZONTAL);
+        utilRow.setPadding(0, dp(10), 0, 0);
+        advCard.addView(utilRow);
+
+        Button btnBackup = makeSmallButton(utilRow, "Бэкап сейвов", Color.rgb(44, 54, 40), Color.rgb(228, 222, 196), 1f, 0, dp(4));
+        btnBackup.setOnClickListener(v -> backupSavesAndConfig(getActiveGameDir(), mProfiles.getActiveProfile().getDisplayName()));
+
+        Button btnClearCache = makeSmallButton(utilRow, "Сброс кэша", Color.rgb(66, 44, 34), Color.rgb(240, 216, 196), 1f, dp(4), dp(4));
+        btnClearCache.setOnClickListener(v -> clearShaderCache(getActiveGameDir()));
+
+        Button btnCheckUpd = makeSmallButton(utilRow, "Обновления", Color.rgb(40, 56, 68), Color.rgb(214, 232, 246), 1f, dp(4), 0);
+        btnCheckUpd.setOnClickListener(v -> checkGithubUpdates());
 
         // Author & Co-Authors Credits Card
         LinearLayout creditsCard = makeCard(root);
@@ -1072,6 +1155,10 @@ public class LauncherActivity extends Activity {
                 .putInt("preset_idx", mSpPreset.getSelectedItemPosition())
                 .putInt("scale_idx", mSpScale.getSelectedItemPosition())
                 .putInt("fps_idx", mSpFps.getSelectedItemPosition())
+                .putInt("upscaler_idx", mSpUpscaler.getSelectedItemPosition())
+                .putInt("upscaler_qual_idx", mSpUpscalerQual.getSelectedItemPosition())
+                .putInt("framegen_idx", mSpFrameGen.getSelectedItemPosition())
+                .putBoolean("override_gfx", mCbOverrideGfx.isChecked())
                 .putInt("touch_idx", mSpTouch.getSelectedItemPosition())
                 .putBoolean("audio_on", mCbAudio.isChecked())
                 .putBoolean("nointro", mCbNoIntro.isChecked())
@@ -1133,6 +1220,10 @@ public class LauncherActivity extends Activity {
         i.putExtra(OgsrActivity.EXTRA_PRESET, PRESET_FILES[mSpPreset.getSelectedItemPosition()]);
         i.putExtra(OgsrActivity.EXTRA_RENDER_SCALE, SCALE_VALUES[mSpScale.getSelectedItemPosition()]);
         i.putExtra(OgsrActivity.EXTRA_FPS_LIMIT, FPS_VALUES[mSpFps.getSelectedItemPosition()]);
+        i.putExtra(OgsrActivity.EXTRA_UPSCALER, UPSCALER_VALUES[mSpUpscaler.getSelectedItemPosition()]);
+        i.putExtra(OgsrActivity.EXTRA_UPSCALER_QUAL, UPSCALER_QUAL_VALUES[mSpUpscalerQual.getSelectedItemPosition()]);
+        i.putExtra(OgsrActivity.EXTRA_FRAMEGEN, FRAMEGEN_VALUES[mSpFrameGen.getSelectedItemPosition()]);
+        i.putExtra(OgsrActivity.EXTRA_OVERRIDE_GFX, mCbOverrideGfx.isChecked());
         i.putExtra(OgsrActivity.EXTRA_TOUCH_MODE, TOUCH_VALUES[mSpTouch.getSelectedItemPosition()]);
         i.putExtra(OgsrActivity.EXTRA_FORCE_OVERLAY, forceOverlay);
         startActivity(i);
@@ -1305,5 +1396,246 @@ public class LauncherActivity extends Activity {
         } catch (Exception e) {
             out.append("(ошибка чтения: ").append(e.getMessage()).append(")\n");
         }
+    }
+
+    private void clearShaderCache(final File dir) {
+        if (dir == null) return;
+        File[] candidates = new File[] {
+            new File(dir, "_appdata_/vk_pipeline_cache.bin"),
+            new File(dir, "vk_pipeline_cache.bin"),
+            new File(dir, "_appdata_/shader_cache"),
+        };
+        long freedBytes = 0;
+        int removed = 0;
+        for (File f : candidates) {
+            if (f.isFile()) {
+                freedBytes += f.length();
+                if (f.delete()) removed++;
+            } else if (f.isDirectory()) {
+                File[] inner = f.listFiles();
+                if (inner != null) {
+                    for (File sub : inner) {
+                        if (sub.isFile()) {
+                            freedBytes += sub.length();
+                            if (sub.delete()) removed++;
+                        }
+                    }
+                }
+            }
+        }
+        if (removed > 0) {
+            double mb = freedBytes / (1024.0 * 1024.0);
+            Toast.makeText(this, String.format(Locale.US,
+                    "Кэш шейдеров очищен (%d файл., %.2f МБ)", removed, mb), Toast.LENGTH_LONG).show();
+        } else {
+            Toast.makeText(this, "Кэш шейдеров уже пуст", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void backupSavesAndConfig(final File dir, final String buildName) {
+        if (!hasExternalStoragePermission()) {
+            requestExternalStoragePermissionIfNeeded();
+            return;
+        }
+        final File appdata = new File(dir, "_appdata_");
+        if (!appdata.isDirectory()) {
+            Toast.makeText(this, "Папка _appdata_ ещё не создана (нет сейвов и user.ltx)", Toast.LENGTH_LONG).show();
+            return;
+        }
+        ProgressDialog pd = new ProgressDialog(this);
+        pd.setTitle("Бэкап сохранений и настроек");
+        pd.setMessage("Упаковка savedgames и user.ltx...");
+        pd.setCancelable(false);
+        pd.show();
+
+        new Thread(() -> {
+            try {
+                File dlDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                if (dlDir == null || (!dlDir.exists() && !dlDir.mkdirs())) {
+                    dlDir = new File(dir, "_backups");
+                    dlDir.mkdirs();
+                }
+                String safeName = (buildName != null ? buildName : dir.getName()).replaceAll("[^a-zA-Z0-9а-яА-Я._-]+", "_");
+                if (safeName.length() > 32) safeName = safeName.substring(0, 32);
+                String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss", Locale.US).format(new Date());
+                final File outZip = new File(dlDir, "OGSR_Backup_" + safeName + "_" + stamp + ".zip");
+
+                final int[] fileCount = { 0 };
+                try (ZipOutputStream zos = new ZipOutputStream(new FileOutputStream(outZip))) {
+                    addFileToZip(zos, new File(appdata, "user.ltx"), "_appdata_/user.ltx", fileCount);
+                    addFileToZip(zos, new File(appdata, "touch_layout.json"), "_appdata_/touch_layout.json", fileCount);
+                    addDirToZip(zos, new File(appdata, "savedgames"), "_appdata_/savedgames", fileCount);
+                }
+                final double mb = outZip.length() / (1024.0 * 1024.0);
+                runOnUiThread(() -> {
+                    pd.dismiss();
+                    if (fileCount[0] == 0) {
+                        outZip.delete();
+                        Toast.makeText(this, "Нет файлов для бэкапа", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    new AlertDialog.Builder(this)
+                            .setTitle("Бэкап готов")
+                            .setMessage(String.format(Locale.US,
+                                    "Сохранено файлов: %d (%.2f МБ)\n\nАрхив:\n%s",
+                                    fileCount[0], mb, outZip.getAbsolutePath()))
+                            .setPositiveButton("OK", null)
+                            .show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    pd.dismiss();
+                    Toast.makeText(this, "Ошибка бэкапа: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            }
+        }).start();
+    }
+
+    private void addDirToZip(ZipOutputStream zos, File folder, String prefix, int[] count) throws Exception {
+        if (!folder.isDirectory()) return;
+        File[] files = folder.listFiles();
+        if (files == null) return;
+        for (File f : files) {
+            if (f.isDirectory()) {
+                addDirToZip(zos, f, prefix + "/" + f.getName(), count);
+            } else if (f.isFile()) {
+                addFileToZip(zos, f, prefix + "/" + f.getName(), count);
+            }
+        }
+    }
+
+    private void addFileToZip(ZipOutputStream zos, File f, String entryName, int[] count) throws Exception {
+        if (!f.isFile()) return;
+        zos.putNextEntry(new ZipEntry(entryName));
+        byte[] buf = new byte[64 * 1024];
+        try (FileInputStream fis = new FileInputStream(f)) {
+            int n;
+            while ((n = fis.read(buf)) > 0) zos.write(buf, 0, n);
+        }
+        zos.closeEntry();
+        count[0]++;
+    }
+
+    private void checkGithubUpdates() {
+        ProgressDialog pd = new ProgressDialog(this);
+        pd.setTitle("Проверка обновлений");
+        pd.setMessage("Запрос к GitHub (Tsifrokayf/STALKER-OGSR-Multiplatform)...");
+        pd.setCancelable(true);
+        pd.show();
+
+        new Thread(() -> {
+            HttpURLConnection c = null;
+            try {
+                PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                final String curVer = pi.versionName != null ? pi.versionName : "";
+                final long curCode = Build.VERSION.SDK_INT >= 28 ? pi.getLongVersionCode() : pi.versionCode;
+
+                c = (HttpURLConnection) new URL(GITHUB_RELEASES_API).openConnection();
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(15000);
+                c.setRequestProperty("User-Agent", "ogsr-launcher/1 (android)");
+                c.setRequestProperty("Accept", "application/vnd.github+json");
+                int code = c.getResponseCode();
+                if (code != 200) {
+                    throw new Exception("GitHub HTTP " + code);
+                }
+                StringBuilder jsonText = new StringBuilder();
+                try (BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"))) {
+                    String line;
+                    while ((line = br.readLine()) != null) jsonText.append(line);
+                }
+                JSONObject rel = new JSONObject(jsonText.toString());
+                final String tag = rel.optString("tag_name", "");
+                final String name = rel.optString("name", tag);
+                final String notes = rel.optString("body", "");
+                String apkUrl = null;
+                String apkName = null;
+                long apkSize = 0;
+                JSONArray assets = rel.optJSONArray("assets");
+                if (assets != null) {
+                    for (int i = 0; i < assets.length(); i++) {
+                        JSONObject a = assets.getJSONObject(i);
+                        String an = a.optString("name", "");
+                        if (an.endsWith(".apk")) {
+                            apkUrl = a.optString("browser_download_url", "");
+                            apkName = an;
+                            apkSize = a.optLong("size", 0);
+                            break;
+                        }
+                    }
+                }
+                final String finalApkUrl = apkUrl;
+                final String finalApkName = apkName != null ? apkName : "ogsr-android-arm64.apk";
+                final double apkMb = apkSize / (1024.0 * 1024.0);
+                final String shortNotes = notes.length() > 600 ? notes.substring(0, 600) + "..." : notes;
+
+                runOnUiThread(() -> {
+                    pd.dismiss();
+                    AlertDialog.Builder dlg = new AlertDialog.Builder(this)
+                            .setTitle("Обновление: " + name)
+                            .setMessage("Установлено: " + curVer + " (код " + curCode + ")\n"
+                                    + "На GitHub: " + tag + "\n"
+                                    + (finalApkUrl != null ? String.format(Locale.US, "APK: %s (%.1f МБ)\n\n", finalApkName, apkMb) : "\n")
+                                    + shortNotes)
+                            .setNegativeButton("Закрыть", null);
+                    if (finalApkUrl != null && !finalApkUrl.isEmpty()) {
+                        dlg.setPositiveButton("Скачать и установить APK", (d, w) -> downloadAndInstallApk(finalApkUrl, finalApkName));
+                    }
+                    dlg.show();
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    pd.dismiss();
+                    Toast.makeText(this, "Не удалось проверить обновления: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                });
+            } finally {
+                if (c != null) c.disconnect();
+            }
+        }).start();
+    }
+
+    private void downloadAndInstallApk(final String url, final String fileName) {
+        final long[] prog = new long[] { 0, -1, 0 };
+        ProgressDialog pd = new ProgressDialog(this);
+        pd.setTitle("Загрузка обновления");
+        pd.setMessage(fileName);
+        pd.setCancelable(true);
+        pd.setOnCancelListener(d -> prog[2] = 1);
+        pd.show();
+
+        final Handler h = new Handler(Looper.getMainLooper());
+        final Runnable ticker = new Runnable() {
+            @Override public void run() {
+                if (!pd.isShowing()) return;
+                double mb = prog[0] / (1024.0 * 1024.0);
+                if (prog[1] > 0) {
+                    double tot = prog[1] / (1024.0 * 1024.0);
+                    int pct = (int) Math.min(100, (prog[0] * 100L) / prog[1]);
+                    pd.setMessage(String.format(Locale.US, "%s\n%.1f / %.1f МБ (%d%%)", fileName, mb, tot, pct));
+                } else {
+                    pd.setMessage(String.format(Locale.US, "%s\n%.1f МБ", fileName, mb));
+                }
+                h.postDelayed(this, 250);
+            }
+        };
+        h.postDelayed(ticker, 250);
+
+        new Thread(() -> {
+            File outFile = new File(getCacheDir(), fileName);
+            int rc = OgsrUpdate.download(url, outFile.getAbsolutePath(), prog);
+            runOnUiThread(() -> {
+                pd.dismiss();
+                if (rc != 200) {
+                    Toast.makeText(this, "Ошибка загрузки: " + OgsrUpdate.lastError(), Toast.LENGTH_LONG).show();
+                    return;
+                }
+                int irc = OgsrUpdate.installApk(this, outFile.getAbsolutePath());
+                if (irc == 1) {
+                    Toast.makeText(this, "Разрешите установку APK для OGSR и нажмите снова", Toast.LENGTH_LONG).show();
+                } else if (irc < 0) {
+                    Toast.makeText(this, "Ошибка установки: " + OgsrUpdate.lastError(), Toast.LENGTH_LONG).show();
+                }
+            });
+        }).start();
     }
 }

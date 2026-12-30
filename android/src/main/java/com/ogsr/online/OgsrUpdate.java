@@ -122,8 +122,15 @@ public class OgsrUpdate {
     // confirm; when it finishes, Android stops this process). 1 = this app may not install apps yet: the settings page
     // for that was opened, the player comes back and presses again. -1 = failed.
     public static int installApk(String path) {
+        return installApk(ctx(), path);
+    }
+
+    public static int installApk(Context cx, String path) {
         try {
-            final Context cx = ctx();
+            if (cx == null) {
+                sLastError = "no Android context";
+                return -1;
+            }
             if (Build.VERSION.SDK_INT >= 26 && !cx.getPackageManager().canRequestPackageInstalls()) {
                 Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + cx.getPackageName()));
                 s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

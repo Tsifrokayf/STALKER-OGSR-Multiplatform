@@ -87,3 +87,11 @@ ENGINE_API extern u32 g_pad_play_frame;
 // The pad's "next ammo type" (Y held): a key bound to nothing (DIK_F13), taken by the weapon wheel -- wpn_next itself
 // is the wheel's own key there (xrGame/ui_rml_hud.cpp UIRml::WheelKey).
 constexpr int XR_PAD_DIK_AMMO = 0x64;
+
+// Unified haptics (Android Vibrator / SDL gamepad rumble / Switch HD Rumble) and Gyro Aim (Android / Switch SixAxis).
+ENGINE_API extern int g_haptics;
+ENGINE_API extern int g_gyro_mode;     // 0 = off, 1 = aim only (ADS), 2 = always
+ENGINE_API extern float g_gyro_sens;   // 0.1..5.0
+ENGINE_API extern int g_gyro_invert_y; // 0/1
+ENGINE_API extern bool g_pad_aiming;   // true while player weapon is zoomed (ADS)
+ENGINE_API void xr_pad_rumble(float low_amp, float high_amp, u32 duration_ms);

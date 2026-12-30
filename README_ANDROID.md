@@ -7,8 +7,8 @@
 ## Что реализовано
 
 ### 1. Нативный движок (`libmain.so` + `libSDL2.so`, `arm64-v8a`)
-- **Настоящий OGSR Engine (C++20)**: `xrCore`, `xrCDB`, `xrParticles`, `xrSound` (OpenAL Soft / OpenSL ES), `LuaJIT 2.1` (ARM64), `Luabind`, `ODE`, `libsquashfs` (поддержка `.db*`, `.sq_*`, `.xdb*`, `.xsq*`), `zstd`, `lz4`, `lzo`, `mimalloc`, `RmlUi 6.2` + `FreeType`.
-- **Форвардный Vulkan 1.3 рендер** (`Layers/xrRenderVulkan`) с 264 предкомпилированными `.spv` шейдерами и динамической загрузкой Vulkan 1.2/1.3 entry points (`vk_android_entry.cpp`) поверх API 29.
+- **Настоящий OGSR Engine (C++20)**: `xrCore`, `xrCDB`, `xrParticles`, `xrSound` (OpenAL Soft 1.24.3 с низколатентным **Google Oboe / AAudio** + фоллбэк OpenSL ES и Android AudioFocus / паузой при сворачивании и отключении наушников), `LuaJIT 2.1` (ARM64), `Luabind`, `ODE`, `libsquashfs` (поддержка `.db*`, `.sq_*`, `.xdb*`, `.xsq*`), `zstd`, `lz4`, `lzo`, `mimalloc`, `RmlUi 6.2` + `FreeType`.
+- **Форвардный Vulkan 1.3 рендер** (`Layers/xrRenderVulkan`) с 265 предкомпилированными `.spv` шейдерами, аппаратным **Vulkan Pre-Rotation (`preTransform`)** (`r_vk_prerotate`), аппаратным **Frame Pacing (`VK_GOOGLE_display_timing`)** (`r_vk_frame_pacing`), **Thermal API / Thermal Guard** (`r_thermal_guard`), динамической загрузкой Vulkan 1.2/1.3 entry points (`vk_android_entry.cpp`) поверх API 29, живыми **GPU-бейджами апскейлеров** и устойчивым примятием травы за игроком.
 - **Фоллбэк текстур BC1–BC7 для мобильных GPU (`bcdec`)**:
   - В `HW_Vulkan.cpp` добавлено корректное определение и включение `textureCompressionBC` / `textureCompressionASTC_LDR`.
   - Если мобильный GPU (ARM Mali, PowerVR, часть Adreno) не поддерживает аппаратный `textureCompressionBC` или конкретный формат (BC4/BC5/BC6H/BC7), `vk_texture.cpp` автоматически декодирует 2D-текстуры (после `mipSkip`!) и кубмапы неба на CPU через `bcdec` в `RGBA8`/`R8`/`RG8`/`RGBA16F`, с честным учётом VRAM в `TextureStreamer`.
@@ -27,12 +27,14 @@
   - Диагностика устройства (модель, RAM, версия Vulkan) и проверка игровых архивов (`.db*`, `.sq_*`, `gamedata/`).
   - Папка игры по умолчанию: **`/storage/emulated/0/OGSR`** (корень внутренней памяти), также можно указать свой путь или переключиться на `/Android/data/com.ogsr.online/files`.
   - Потоковый **импорт ZIP-архивов / модов** через Android SAF (`ZipImporter`).
-  - Настройки графики: пресет Vulkan (по умолчанию `Switch / Mobile`), масштаб рендера (`50%–100%`), лимит FPS (`30/60/90/120/∞`), звук OpenAL, `-nointro`, `-vk_validation`, произвольные аргументы.
-  - Просмотр логов движка (`stderr.log` и `_appdata_/logs/xray_*.log`) прямо из лаунчера.
-- **Три режима управления**:
-  1. **RmlUi встроенный** (плавающий стик, контекстная кнопка действия, колесо оружия).
-  2. **Классический настраиваемый оверлей** (`TouchOverlayView` + интерактивный drag-and-drop редактор `ControlLayoutEditorActivity`, вдохновлённый `lesad710/openxray-android`).
-  3. **Геймпад / клавиатура** (Bluetooth/USB Xbox/DualSense/Switch через `xr_android_pad.cpp`).
+  - Настройки графики: пресет Vulkan (по умолчанию `Switch / Mobile`), масштаб рендера (`50%–100%`), лимит FPS (`60/120/144/240/∞`), апскейлер, качество апскейлера, FrameGen 2x, бережная синхронизация `user.ltx` (не перезаписывает результаты Авто-60 без галочки), звук Oboe/AAudio, `-nointro`, `-vk_validation`, произвольные аргументы.
+  - Встроенные утилиты: **бэкап сейвов и `user.ltx` в ZIP**, **сброс кэша шейдеров (`vk_pipeline_cache.bin`)**, **проверка и установка обновлений APK с GitHub** и просмотр логов движка (`stderr.log` / `xray_*.log`).
+- **Ввод и обратная связь**:
+  1. **RmlUi встроенный тач** (фиксированный/плавающий стик, редактор раскладки, контекстная кнопка действия, колесо оружия).
+  2. **Классический настраиваемый оверлей** (`TouchOverlayView` + drag-and-drop редактор `ControlLayoutEditorActivity`, вдохновлённый `lesad710/openxray-android`).
+  3. **Геймпад / USB & Bluetooth клавиатура и мышь** с автоматическим **Pointer Capture** (`requestPointerCapture`) в 3D-игре.
+  4. **Нативная IME-клавиатура Android** при нажатии на поля ввода (имя сохранения, метки на карте ПДА, скрипт-диалоги).
+  5. **Вибрация (Haptics)** при стрельбе, взрывах и уроне (вибромотор телефона + вибрация геймпада) и **гироскопическое прицеливание** (`g_gyro_mode`: Выкл / Только в прицеле / Всегда).
 
 ---
 

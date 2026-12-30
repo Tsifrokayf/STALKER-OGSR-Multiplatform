@@ -35,6 +35,11 @@ namespace VKEditor { int HostModelCount(); }
 
 extern int   ps_r_profiler;
 extern int   ps_r_fps_hud;
+extern int   ps_r_vk_prerotate;
+extern int   ps_r_vk_frame_pacing;
+#ifdef __ANDROID__
+extern "C" int xr_android_thermal_status(void);
+#endif
 extern float ps_r_render_scale;
 extern int   ps_r_vsm;
 extern int   ps_r_vsm_soft;
@@ -555,6 +560,19 @@ float BuildDetailedFpsHud(VkExtent2D extent, float dtSec)
         ImGui::Text("CPU %.1fms", avgMs);
         ImGui::SameLine(0.f, 10.f);
         ImGui::TextColored(MsColor(fr.gpuMs * 0.35f), "GPU %.1fms", fr.gpuMs);
+#ifdef __ANDROID__
+        {
+            const int th = xr_android_thermal_status();
+            const char* thLbl = th <= 0 ? "OK" : th == 1 ? "WARM" : th == 2 ? "MOD" : th == 3 ? "HOT!" : "CRIT!";
+            const ImVec4 thCol = th <= 0 ? ImVec4(0.32f, 0.94f, 0.45f, 1.0f)
+                               : th == 1 ? ImVec4(0.84f, 0.92f, 0.42f, 1.0f)
+                               : th == 2 ? ImVec4(0.98f, 0.78f, 0.28f, 1.0f)
+                               : th == 3 ? ImVec4(1.00f, 0.48f, 0.22f, 1.0f)
+                                         : ImVec4(1.00f, 0.22f, 0.22f, 1.0f);
+            ImGui::SameLine(0.f, 10.f);
+            ImGui::TextColored(thCol, "THERM:%s", thLbl);
+        }
+#endif
 
         if (ps_r_fps_hud == 1) {
             ImGui::SameLine(0.f, 10.f);

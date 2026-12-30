@@ -10,10 +10,18 @@
 #include "vk_swapchain.h"
 #include "vk_upscaler.h"
 #include "HW_Vulkan.h"
+#include "vk_barriers.h"
+#include "vk_descriptors.h"
+#include "vk_fullscreen.h"
+#include "vk_shaders.h"
+#include "vk_vram_stats.h"
 
 std::timed_mutex g_VkSwapchainMx;
 #include "vk_profiler.h"   // VK::Prof::DumpCheckpoints — GPU-hang post-mortem
 #include "vk_framegraph.h" // VK::g_FrameGraph.Forget — drop layout entries on recreate
+
+extern int ps_r_vk_prerotate;
+extern int ps_r_vk_frame_pacing;
 
 // Глобальный экземпляр
 CVulkanSwapchain Swapchain;
@@ -55,7 +63,9 @@ extern u32 g_dwFPSlimit;   // xr_3da/device.cpp, r_fps_lock (0 = nofpslock)
 
 u32 CVulkanSwapchain::PresentKey()
 {
-    return (psDeviceFlags.test(rsVSync) ? 1u : 0u) | (g_dwFPSlimit == 0 ? 2u : 0u);
+    return (psDeviceFlags.test(rsVSync) ? 1u : 0u)
+         | (g_dwFPSlimit == 0 ? 2u : 0u)
+         | (ps_r_vk_prerotate ? 4u : 0u);
 }
 
 // Выбор present mode
@@ -267,14 +277,31 @@ void CVulkanSwapchain::Create(u32 width, u32 height)
     }
 
     createInfo.preTransform = capabilities.currentTransform;
+    m_UsePreRotate = false;
+    m_PreTransform = createInfo.preTransform;
+    m_PhysicalExtent = extent;
 #ifdef __ANDROID__
-    // A phone's panel is portrait: in landscape currentTransform is ROTATE_90/270, and passing it back says
-    // "the image is already rotated" -- the menu came out turned by 90 degrees (14-10, OnePlus 12). IDENTITY
-    // lets the compositor rotate (each present then returns SUBOPTIMAL); real pre-rotation of the final pass
-    // would save that composition step.
-    Msg("[Vulkan] Surface transform: current 0x%x, supported 0x%x", capabilities.currentTransform, capabilities.supportedTransforms);
-    if (capabilities.supportedTransforms & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR)
+    Msg("[Vulkan] Surface transform: current 0x%x, supported 0x%x (r_vk_prerotate=%d)",
+        capabilities.currentTransform, capabilities.supportedTransforms, ps_r_vk_prerotate);
+    const bool is90or270 = (capabilities.currentTransform == VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR ||
+                            capabilities.currentTransform == VK_SURFACE_TRANSFORM_ROTATE_270_BIT_KHR);
+    if (ps_r_vk_prerotate && is90or270) {
+        // Hardware pre-rotation: match panel's native portrait orientation (swapped extent)
+        // so SurfaceFlinger gets preTransform == currentTransform (zero SUBOPTIMAL, direct HWC scanout).
+        VkExtent2D physExt = { extent.height, extent.width };
+        physExt.width  = std::max(capabilities.minImageExtent.width,  std::min(capabilities.maxImageExtent.width,  physExt.width));
+        physExt.height = std::max(capabilities.minImageExtent.height, std::min(capabilities.maxImageExtent.height, physExt.height));
+        createInfo.preTransform = capabilities.currentTransform;
+        createInfo.imageExtent  = physExt;
+        m_UsePreRotate   = true;
+        m_PreTransform   = capabilities.currentTransform;
+        m_PhysicalExtent = physExt;
+        Msg("[Vulkan] Hardware Pre-Rotation ENABLED: logical %ux%u -> physical swapchain %ux%u (transform 0x%x)",
+            extent.width, extent.height, physExt.width, physExt.height, (unsigned)m_PreTransform);
+    } else if (capabilities.supportedTransforms & VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR) {
         createInfo.preTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
+        m_PreTransform = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
+    }
 #endif
     createInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
     createInfo.presentMode = presentMode;
@@ -285,6 +312,7 @@ void CVulkanSwapchain::Create(u32 width, u32 height)
     if (scRes != VK_SUCCESS || m_Swapchain == VK_NULL_HANDLE) {
         Msg("![Vulkan] vkCreateSwapchainKHR failed (%d) — deferring recovery", scRes);
         m_Swapchain = VK_NULL_HANDLE;
+        m_UsePreRotate = false;
         m_IsMinimized = true;
         if (scRes == VK_ERROR_SURFACE_LOST_KHR || scRes == VK_ERROR_NATIVE_WINDOW_IN_USE_KHR)
             m_NeedsSurfaceRecreate.store(true, std::memory_order_release);
@@ -293,35 +321,82 @@ void CVulkanSwapchain::Create(u32 width, u32 height)
         return;
     }
 
-    // Получаем images
+    // Получаем swapchain images
     vkGetSwapchainImagesKHR(VulkanHW.m_Device, m_Swapchain, &imageCount, nullptr);
-    m_Images.resize(imageCount);
-    vkGetSwapchainImagesKHR(VulkanHW.m_Device, m_Swapchain, &imageCount, m_Images.data());
+    std::vector<VkImage> rawSwapImages(imageCount);
+    vkGetSwapchainImagesKHR(VulkanHW.m_Device, m_Swapchain, &imageCount, rawSwapImages.data());
 
     m_Format = surfaceFormat.format;
-    m_Extent = extent;
+    m_Extent = extent; // Always logical landscape extent for 3D, upscalers, FrameGen, UI, ImGui
     m_ImageCount = imageCount;
 
-    // Создаём image views
-    m_ImageViews.resize(imageCount);
-    for (u32 i = 0; i < imageCount; i++) {
+    auto makeView = [&](VkImage img) -> VkImageView {
         VkImageViewCreateInfo viewInfo = {};
         viewInfo.sType = VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO;
-        viewInfo.image = m_Images[i];
+        viewInfo.image = img;
         viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
         viewInfo.format = m_Format;
-        viewInfo.components.r = VK_COMPONENT_SWIZZLE_IDENTITY;
-        viewInfo.components.g = VK_COMPONENT_SWIZZLE_IDENTITY;
-        viewInfo.components.b = VK_COMPONENT_SWIZZLE_IDENTITY;
-        viewInfo.components.a = VK_COMPONENT_SWIZZLE_IDENTITY;
-        viewInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-        viewInfo.subresourceRange.baseMipLevel = 0;
-        viewInfo.subresourceRange.levelCount = 1;
-        viewInfo.subresourceRange.baseArrayLayer = 0;
-        viewInfo.subresourceRange.layerCount = 1;
+        viewInfo.components = { VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY,
+                                VK_COMPONENT_SWIZZLE_IDENTITY, VK_COMPONENT_SWIZZLE_IDENTITY };
+        viewInfo.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+        VkImageView v = VK_NULL_HANDLE;
+        VK_CHECK(vkCreateImageView(VulkanHW.m_Device, &viewInfo, nullptr, &v));
+        return v;
+    };
 
-        VK_CHECK(vkCreateImageView(VulkanHW.m_Device, &viewInfo, nullptr, &m_ImageViews[i]));
+    if (m_UsePreRotate) {
+        m_PhysicalImages = std::move(rawSwapImages);
+        m_PhysicalImageViews.resize(imageCount);
+        m_Images.resize(imageCount, VK_NULL_HANDLE);
+        m_ImageViews.resize(imageCount, VK_NULL_HANDLE);
+        m_LogicalAllocs.resize(imageCount, VK_NULL_HANDLE);
+        for (u32 i = 0; i < imageCount; ++i) {
+            m_PhysicalImageViews[i] = makeView(m_PhysicalImages[i]);
+
+            VkImageCreateInfo lci{};
+            lci.sType         = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+            lci.imageType     = VK_IMAGE_TYPE_2D;
+            lci.format        = m_Format;
+            lci.extent        = { m_Extent.width, m_Extent.height, 1 };
+            lci.mipLevels     = 1;
+            lci.arrayLayers   = 1;
+            lci.samples       = VK_SAMPLE_COUNT_1_BIT;
+            lci.tiling        = VK_IMAGE_TILING_OPTIMAL;
+            lci.usage         = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT
+                              | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+            lci.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+
+            VmaAllocationCreateInfo vaci{};
+            vaci.usage = VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE;
+            VK_CHECK(VK::Vram::CreateImage(VulkanHW.m_Allocator, &lci, &vaci,
+                                           &m_Images[i], &m_LogicalAllocs[i], nullptr));
+            m_ImageViews[i] = makeView(m_Images[i]);
+        }
+    } else {
+        m_PhysicalImages.clear();
+        m_PhysicalImageViews.clear();
+        m_LogicalAllocs.clear();
+        m_Images = std::move(rawSwapImages);
+        m_ImageViews.resize(imageCount);
+        for (u32 i = 0; i < imageCount; i++) {
+            m_ImageViews[i] = makeView(m_Images[i]);
+        }
     }
+
+    // Query display refresh cycle duration via VK_GOOGLE_display_timing if supported.
+    m_RefreshDurationNs   = 0;
+    m_LastActualPresentNs = 0;
+    m_LastTargetPresentNs = 0;
+#ifdef VK_GOOGLE_display_timing
+    if (VulkanHW.m_bDisplayTimingSupported && VulkanHW.m_pfnGetRefreshCycleDuration) {
+        VkRefreshCycleDurationGOOGLE rcd{};
+        if (VulkanHW.m_pfnGetRefreshCycleDuration(VulkanHW.m_Device, m_Swapchain, &rcd) == VK_SUCCESS && rcd.refreshDuration > 0) {
+            m_RefreshDurationNs = rcd.refreshDuration;
+            Msg("[Vulkan] VK_GOOGLE_display_timing refresh cycle: %.3f ms (%.1f Hz)",
+                double(m_RefreshDurationNs) * 1e-6, 1e9 / double(m_RefreshDurationNs));
+        }
+    }
+#endif
 
     // Per-image "render finished" semaphores — one per swapchain image, waited by
     // vkQueuePresentKHR (see m_RenderFinished doc in the header). Created here and
@@ -368,21 +443,37 @@ void CVulkanSwapchain::Destroy(bool keepDepth)
     }
     m_RenderFinished.clear();
 
-    // Уничтожаем image views
+    // Destroy pre-rotation descriptor sets (and pipeline on full teardown).
+    DestroyPreRotateResources(!keepDepth);
+
+    // Уничтожаем image views (logical & physical)
     for (auto imageView : m_ImageViews) {
-        vkDestroyImageView(VulkanHW.m_Device, imageView, nullptr);
+        if (imageView != VK_NULL_HANDLE) vkDestroyImageView(VulkanHW.m_Device, imageView, nullptr);
     }
     m_ImageViews.clear();
+    for (auto imageView : m_PhysicalImageViews) {
+        if (imageView != VK_NULL_HANDLE) vkDestroyImageView(VulkanHW.m_Device, imageView, nullptr);
+    }
+    m_PhysicalImageViews.clear();
 
     // Drop the frame graph's layout entry for every image BEFORE the swapchain
-    // (and with it the images) goes away. MANDATORY, not tidiness: the driver
-    // hands out the same VkImage handle values for the recreated swapchain, so a
-    // surviving entry would tell the next frame that a brand-new image is already
-    // in PRESENT_SRC — and the transition that should have happened would be
-    // skipped. Resize is exactly when that bites.
+    // (and with it the images) goes away.
     for (auto image : m_Images) {
         if (image != VK_NULL_HANDLE) VK::g_FrameGraph.Forget(image);
     }
+    for (auto image : m_PhysicalImages) {
+        if (image != VK_NULL_HANDLE) VK::g_FrameGraph.Forget(image);
+    }
+    // Free logical VMA images if pre-rotation allocated them.
+    if (!m_LogicalAllocs.empty()) {
+        for (size_t i = 0; i < m_Images.size() && i < m_LogicalAllocs.size(); ++i) {
+            if (m_Images[i] != VK_NULL_HANDLE && m_LogicalAllocs[i] != VK_NULL_HANDLE)
+                VK::Vram::DestroyImage(VulkanHW.m_Allocator, m_Images[i], m_LogicalAllocs[i]);
+        }
+        m_LogicalAllocs.clear();
+    }
+    m_PhysicalImages.clear();
+    m_UsePreRotate = false;
 
     // Уничтожаем swapchain
     if (m_Swapchain != VK_NULL_HANDLE) {
@@ -526,6 +617,195 @@ u32 CVulkanSwapchain::AcquireNextImage(VkSemaphore semaphore, VkFence fence)
     return imageIndex;
 }
 
+void CVulkanSwapchain::DestroyPreRotateResources(bool destroyPipeline)
+{
+    std::lock_guard<std::mutex> lk(m_PreRotMx);
+    VkDevice dev = VulkanHW.m_Device;
+    if (dev == VK_NULL_HANDLE) return;
+
+    if (m_PreRotPool != VK_NULL_HANDLE) {
+        vkDestroyDescriptorPool(dev, m_PreRotPool, nullptr);
+        m_PreRotPool = VK_NULL_HANDLE;
+    }
+    m_PreRotSets.clear();
+
+    if (destroyPipeline) {
+        if (m_PreRotPipe != VK_NULL_HANDLE)       { vkDestroyPipeline(dev, m_PreRotPipe, nullptr); m_PreRotPipe = VK_NULL_HANDLE; }
+        m_PreRotFs = VK_NULL_HANDLE; // owned by g_ShaderManager
+        if (m_PreRotPipeLayout != VK_NULL_HANDLE) { vkDestroyPipelineLayout(dev, m_PreRotPipeLayout, nullptr); m_PreRotPipeLayout = VK_NULL_HANDLE; }
+        if (m_PreRotDescLayout != VK_NULL_HANDLE) { vkDestroyDescriptorSetLayout(dev, m_PreRotDescLayout, nullptr); m_PreRotDescLayout = VK_NULL_HANDLE; }
+        if (m_PreRotSampler != VK_NULL_HANDLE)    { vkDestroySampler(dev, m_PreRotSampler, nullptr); m_PreRotSampler = VK_NULL_HANDLE; }
+    }
+}
+
+bool CVulkanSwapchain::EnsurePreRotatePipeline()
+{
+    std::lock_guard<std::mutex> lk(m_PreRotMx);
+    VkDevice dev = VulkanHW.m_Device;
+    if (dev == VK_NULL_HANDLE || !m_UsePreRotate || m_ImageViews.empty()) return false;
+
+    if (m_PreRotSampler == VK_NULL_HANDLE) {
+        VkSamplerCreateInfo sci{};
+        sci.sType        = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
+        sci.magFilter    = VK_FILTER_NEAREST;
+        sci.minFilter    = VK_FILTER_NEAREST;
+        sci.mipmapMode   = VK_SAMPLER_MIPMAP_MODE_NEAREST;
+        sci.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+        sci.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+        sci.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
+        if (vkCreateSampler(dev, &sci, nullptr, &m_PreRotSampler) != VK_SUCCESS) return false;
+    }
+
+    if (m_PreRotDescLayout == VK_NULL_HANDLE) {
+        m_PreRotDescLayout = VK::MakeSetLayout(
+            { VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER },
+            VK_SHADER_STAGE_FRAGMENT_BIT, "Swapchain.PreRot");
+        if (m_PreRotDescLayout == VK_NULL_HANDLE) return false;
+    }
+
+    if (m_PreRotPipeLayout == VK_NULL_HANDLE) {
+        VkPushConstantRange pcr{ VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(int) };
+        VkPipelineLayoutCreateInfo plci{};
+        plci.sType                  = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+        plci.setLayoutCount         = 1;
+        plci.pSetLayouts            = &m_PreRotDescLayout;
+        plci.pushConstantRangeCount = 1;
+        plci.pPushConstantRanges    = &pcr;
+        if (vkCreatePipelineLayout(dev, &plci, nullptr, &m_PreRotPipeLayout) != VK_SUCCESS) return false;
+    }
+
+    if (m_PreRotPipe == VK_NULL_HANDLE) {
+        if (!g_ShaderManager) return false;
+        VkShaderModule vs = g_ShaderManager->Load("upscaler.vert.spv");
+        m_PreRotFs        = g_ShaderManager->Load("vk_prerotate.frag.spv");
+        if (!vs || !m_PreRotFs) return false;
+        m_PreRotPipe = VK::Fullscreen::CreatePipeline(
+            vs, m_PreRotFs, m_Format, m_PreRotPipeLayout,
+            VK::Fullscreen::OpaqueAttachment(), "Swapchain.PreRotate");
+        if (m_PreRotPipe == VK_NULL_HANDLE) return false;
+    }
+
+    if (m_PreRotSets.size() != m_ImageViews.size()) {
+        if (m_PreRotPool != VK_NULL_HANDLE) {
+            vkDestroyDescriptorPool(dev, m_PreRotPool, nullptr);
+            m_PreRotPool = VK_NULL_HANDLE;
+        }
+        m_PreRotSets.clear();
+        const u32 cnt = u32(m_ImageViews.size());
+        m_PreRotPool = VK::MakeDescriptorPool({ VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER }, cnt, "Swapchain.PreRot");
+        if (m_PreRotPool == VK_NULL_HANDLE) return false;
+        m_PreRotSets.resize(cnt, VK_NULL_HANDLE);
+        if (!VK::AllocSets(m_PreRotPool, m_PreRotDescLayout, cnt, m_PreRotSets.data(), "Swapchain.PreRot")) {
+            m_PreRotSets.clear();
+            return false;
+        }
+        for (u32 i = 0; i < cnt; ++i) {
+            VkDescriptorImageInfo imgInfo{};
+            imgInfo.sampler     = m_PreRotSampler;
+            imgInfo.imageView   = m_ImageViews[i];
+            imgInfo.imageLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+            VK::DescriptorWriter(m_PreRotSets[i])
+                .Image(0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, imgInfo)
+                .Flush();
+        }
+    }
+    return true;
+}
+
+void CVulkanSwapchain::BlitPreRotateToPhysical(VkCommandBuffer cmd, u32 imageIndex,
+                                               VkImageLayout srcCurrentLayout, bool trackFrameGraph)
+{
+    if (!m_UsePreRotate || imageIndex >= m_PhysicalImages.size() || imageIndex >= m_Images.size())
+        return;
+
+    if (!EnsurePreRotatePipeline() || imageIndex >= m_PreRotSets.size()) {
+        // Safe fallback: transition physical swapchain image to PRESENT_SRC even if shaders not ready yet.
+        VK::ImageBarrier(cmd, m_PhysicalImages[imageIndex],
+                         VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+                         VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, 0,
+                         VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, 0);
+        return;
+    }
+
+    if (trackFrameGraph) {
+        VK::g_FrameGraph.Track(m_Images[imageIndex], VK_IMAGE_ASPECT_COLOR_BIT, srcCurrentLayout)
+            .Require(cmd, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                     VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
+    } else {
+        VK::ImageBarrier(cmd, m_Images[imageIndex],
+                         srcCurrentLayout, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                         VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+                         VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT, VK_ACCESS_2_SHADER_SAMPLED_READ_BIT);
+    }
+
+    VK::ImageBarrier(cmd, m_PhysicalImages[imageIndex],
+                     VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                     VK_PIPELINE_STAGE_2_TOP_OF_PIPE_BIT, 0,
+                     VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT);
+
+    int rotMode = 0;
+    if (m_PreTransform == VK_SURFACE_TRANSFORM_ROTATE_90_BIT_KHR)       rotMode = 1;
+    else if (m_PreTransform == VK_SURFACE_TRANSFORM_ROTATE_270_BIT_KHR) rotMode = 2;
+    else if (m_PreTransform == VK_SURFACE_TRANSFORM_ROTATE_180_BIT_KHR) rotMode = 3;
+
+    VK::Fullscreen::DrawSimple(cmd, m_PhysicalImageViews[imageIndex], m_PhysicalExtent,
+                               m_PreRotPipe, m_PreRotPipeLayout, m_PreRotSets[imageIndex],
+                               &rotMode, sizeof(rotMode));
+
+    VK::ImageBarrier(cmd, m_PhysicalImages[imageIndex],
+                     VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+                     VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT, VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+                     VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, 0);
+}
+
+#ifdef VK_GOOGLE_display_timing
+bool CVulkanSwapchain::PreparePresentTiming(VkPresentTimeGOOGLE& outTime, VkPresentTimesInfoGOOGLE& outInfo, u64 overrideIntervalNs)
+{
+    if (!ps_r_vk_frame_pacing || !VulkanHW.m_bDisplayTimingSupported || !VulkanHW.m_pfnGetPastPresentationTiming ||
+        m_Swapchain == VK_NULL_HANDLE || m_RefreshDurationNs == 0)
+        return false;
+
+    // Drain completed presentation timestamps to anchor to real display VSYNC phase.
+    u32 count = 0;
+    if (VulkanHW.m_pfnGetPastPresentationTiming(VulkanHW.m_Device, m_Swapchain, &count, nullptr) == VK_SUCCESS && count > 0) {
+        if (count > 16) count = 16;
+        VkPastPresentationTimingGOOGLE past[16];
+        if (VulkanHW.m_pfnGetPastPresentationTiming(VulkanHW.m_Device, m_Swapchain, &count, past) == VK_SUCCESS) {
+            for (u32 i = 0; i < count; ++i) {
+                if (past[i].actualPresentTime > m_LastActualPresentNs)
+                    m_LastActualPresentNs = past[i].actualPresentTime;
+            }
+        }
+    }
+
+    u64 targetInterval = overrideIntervalNs;
+    if (targetInterval == 0 && g_dwFPSlimit > 0) {
+        const u64 fpsNs = 1000000000ULL / u64(g_dwFPSlimit);
+        // Quantize to integer multiple of display refresh cycle so frame pacing stays jitter-free.
+        const u64 mult = std::max<u64>(1ULL, (fpsNs + m_RefreshDurationNs / 2ULL) / m_RefreshDurationNs);
+        targetInterval = mult * m_RefreshDurationNs;
+    }
+
+    outTime.presentID = m_NextPresentId++;
+    if (targetInterval > m_RefreshDurationNs && m_LastActualPresentNs > 0) {
+        // Place desiredPresentTime half a refresh period before the target VSYNC edge so
+        // SurfaceFlinger never misses the target refresh by sub-millisecond jitter.
+        const u64 base = std::max(m_LastActualPresentNs, m_LastTargetPresentNs);
+        const u64 desired = base + targetInterval - (m_RefreshDurationNs / 2ULL);
+        outTime.desiredPresentTime = desired;
+        m_LastTargetPresentNs = base + targetInterval;
+    } else {
+        outTime.desiredPresentTime = 0; // ASAP (native refresh rate or uncapped)
+    }
+
+    outInfo.sType          = VK_STRUCTURE_TYPE_PRESENT_TIMES_INFO_GOOGLE;
+    outInfo.pNext          = nullptr;
+    outInfo.swapchainCount = 1;
+    outInfo.pTimes         = &outTime;
+    return true;
+}
+#endif
+
 // Present
 void CVulkanSwapchain::Present(VkSemaphore waitSemaphore, u32 imageIndex)
 {
@@ -547,11 +827,18 @@ void CVulkanSwapchain::Present(VkSemaphore waitSemaphore, u32 imageIndex)
         LoadProf::Scope _lp("rt.present"); // with the queue lock's wait
         std::lock_guard<std::timed_mutex> swLk(g_VkSwapchainMx); // lock order: g_VkSwapchainMx -> g_VkQueueMx
         if (m_Swapchain == VK_NULL_HANDLE) return;
+#ifdef VK_GOOGLE_display_timing
+        VkPresentTimeGOOGLE      pt{};
+        VkPresentTimesInfoGOOGLE pti{};
+        if (PreparePresentTiming(pt, pti))
+            presentInfo.pNext = &pti;
+#endif
         std::lock_guard<std::mutex> queueLock(g_VkQueueMx);   // RENDER_THREAD_PLAN step 10: one lock for every queue submit/present/wait
         result = vkQueuePresentKHR(VulkanHW.m_PresentQueue, &presentInfo);
     }
 
-    // SUBOPTIMAL can come back on every present (Android with an IDENTITY preTransform): say it once.
+    // SUBOPTIMAL: with pre-rotation active, SUBOPTIMAL means device rotated (e.g. 90 <-> 270) -> rebuild!
+    // With IDENTITY fallback, SUBOPTIMAL is expected on every frame -> log once.
     static bool s_said_suboptimal = false;
     if (result == VK_ERROR_SURFACE_LOST_KHR) {
         Msg("[Vulkan] Surface lost during present — flagging surface rebuild");
@@ -559,10 +846,15 @@ void CVulkanSwapchain::Present(VkSemaphore waitSemaphore, u32 imageIndex)
     } else if (result == VK_ERROR_OUT_OF_DATE_KHR) {
         Msg("[Vulkan] Swapchain out of date during present — flagging swapchain rebuild");
         m_NeedsSwapchainRecreate.store(true, std::memory_order_release);
-    } else if (result == VK_SUBOPTIMAL_KHR && !s_said_suboptimal) {
-        s_said_suboptimal = true;
-        Msg("[Vulkan] Swapchain suboptimal during present (result=%d, normal with IDENTITY preTransform)", result);
-    } else if (result != VK_SUCCESS && result != VK_SUBOPTIMAL_KHR) {
+    } else if (result == VK_SUBOPTIMAL_KHR) {
+        if (m_UsePreRotate) {
+            Msg("[Vulkan] Swapchain suboptimal under pre-rotation (orientation changed) — rebuilding swapchain");
+            m_NeedsSwapchainRecreate.store(true, std::memory_order_release);
+        } else if (!s_said_suboptimal) {
+            s_said_suboptimal = true;
+            Msg("[Vulkan] Swapchain suboptimal during present (result=%d, normal with IDENTITY preTransform)", result);
+        }
+    } else if (result != VK_SUCCESS) {
         Msg("![Vulkan] Failed to present swapchain image: %d", result);
         if (result == VK_ERROR_DEVICE_LOST) VK::Prof::DumpCheckpoints("Present");
     }

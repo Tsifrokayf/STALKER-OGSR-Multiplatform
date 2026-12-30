@@ -3541,11 +3541,17 @@ void CRender::End()
     }
 
     // F12 / `screenshot` console cmd → record CopyImageToBuffer into this
-    // frame's cmd buffer.
+    // frame's cmd buffer (always reads logical landscape m_Images[imageIndex]).
     xr_string shotPath;
     { std::lock_guard<std::mutex> g(g_ShotMx); shotPath.swap(g_PendingScreenshotPath); }
     const bool recordScreenshot = !shotPath.empty();
     if (recordScreenshot) ScreenshotRecord(g_FrameInFlight.cmd, image, Swapchain.m_Extent, shotPath);
+
+    // Android hardware pre-rotation: copy & rotate logical landscape target onto the portrait physical swapchain.
+    if (Swapchain.IsPreRotated()) {
+        Swapchain.BlitPreRotateToPhysical(g_FrameInFlight.cmd, g_FrameInFlight.imageIndex,
+                                          VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, true);
+    }
 
     VK::Prof::FrameEnd(g_FrameInFlight.cmd);   // nfs13: here, so the UI zones above are this frame's
 #ifdef __SWITCH__

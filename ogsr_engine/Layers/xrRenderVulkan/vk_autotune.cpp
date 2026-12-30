@@ -49,7 +49,12 @@ extern float ps_r_tree_dist;
 extern float ps_r_wtr_tess;
 extern float ps_current_detail_density;
 extern int   ps_r__detail_radius;
+extern int   ps_r_thermal_guard;
+extern u32   g_dwFPSlimit;
 extern ENGINE_API float psVisDistance;
+#ifdef __ANDROID__
+extern "C" int xr_android_thermal_status(void);
+#endif
 
 namespace VK
 {
@@ -629,6 +634,35 @@ void Cancel()
 
 void Tick(bool inLiveLevel)
 {
+    // Periodic Android Thermal Guard (checks PowerManager thermal status every 4 seconds on main thread).
+#ifdef __ANDROID__
+    if (ps_r_thermal_guard && inLiveLevel && Console) {
+        static u32 s_lastThermCheckMs = 0;
+        static int s_thermTierApplied = 0;
+        const u32 nowMs = Device.dwTimeContinual;
+        if (nowMs - s_lastThermCheckMs >= 4000u) {
+            s_lastThermCheckMs = nowMs;
+            const int th = xr_android_thermal_status(); // 0=NONE, 1=LIGHT, 2=MODERATE, 3=SEVERE, 4+=CRITICAL
+            if (th >= 3 && s_thermTierApplied < 1) {
+                s_thermTierApplied = 1;
+                if (g_dwFPSlimit == 0 || g_dwFPSlimit > 60) {
+                    Console->Execute("r_fps_lock fpslock60");
+                    Msg("[VK ThermalGuard] Thermal SEVERE (%d): capping FPS to 60", th);
+                }
+            }
+            if (th >= 4 && s_thermTierApplied < 2) {
+                s_thermTierApplied = 2;
+                if (ps_r_vol > 0) Console->Execute("r_vol 0");
+                if (ps_r_vsm_soft > 4) Console->Execute("r_vsm_soft 4");
+                Msg("[VK ThermalGuard] Thermal CRITICAL (%d): trimming volumetric/shadow softness", th);
+            }
+            if (th <= 1 && s_thermTierApplied > 0) {
+                s_thermTierApplied = 0;
+            }
+        }
+    }
+#endif
+
     std::unique_lock<std::mutex> lk(s_mtx);
     if (s_state == State::Idle) return;
 

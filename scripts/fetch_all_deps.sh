@@ -9,6 +9,7 @@ MODE="${1:-all}"
 
 SDL2_VER="2.30.11"
 OPENAL_VER="1.24.3"
+OBOE_VER="1.9.3"
 MOLTENVK_VER="1.4.2"
 
 fetch_sdl_openal() {
@@ -27,6 +28,18 @@ fetch_sdl_openal() {
             -o "$dst/openal-soft-${OPENAL_VER}.tar.gz"
         tar -xzf "$dst/openal-soft-${OPENAL_VER}.tar.gz" -C "$dst"
         rm -f "$dst/openal-soft-${OPENAL_VER}.tar.gz"
+    fi
+}
+
+fetch_oboe_android() {
+    local dst="$1"
+    mkdir -p "$dst"
+    if [ ! -d "$dst/oboe-$OBOE_VER" ]; then
+        echo "Downloading Google Oboe $OBOE_VER..."
+        curl -fL "https://github.com/google/oboe/archive/refs/tags/${OBOE_VER}.tar.gz" \
+            -o "$dst/oboe-${OBOE_VER}.tar.gz"
+        tar -xzf "$dst/oboe-${OBOE_VER}.tar.gz" -C "$dst"
+        rm -f "$dst/oboe-${OBOE_VER}.tar.gz"
     fi
 }
 
@@ -62,6 +75,7 @@ fetch_moltenvk_ios() {
 case "$MODE" in
     android)
         fetch_sdl_openal "$ROOT/android_deps"
+        fetch_oboe_android "$ROOT/android_deps"
         ;;
     ios)
         if [ ! -d "$ROOT/android_deps/SDL2-$SDL2_VER" ] || [ ! -d "$ROOT/android_deps/openal-soft-$OPENAL_VER" ]; then
@@ -71,6 +85,7 @@ case "$MODE" in
         ;;
     all)
         fetch_sdl_openal "$ROOT/android_deps"
+        fetch_oboe_android "$ROOT/android_deps"
         fetch_moltenvk_ios
         ;;
     *)

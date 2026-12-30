@@ -150,8 +150,8 @@ static void move_item(u16 from_id, u16 to_id, u16 what_id)
 #include <RmlUi/Core/Elements/ElementFormControl.h>
 #include <RmlUi/Core/Elements/ElementFormControlInput.h>
 
-#ifdef __SWITCH__
-extern "C" int xr_nx_text_input(const char* initial, const char* guide, int numeric, int max_len, char* out, unsigned out_size); // nx/xr_nx_swkbd.c
+#if defined(__SWITCH__) || defined(__ANDROID__)
+extern "C" int xr_nx_text_input(const char* initial, const char* guide, int numeric, int max_len, char* out, unsigned out_size); // nx/xr_nx_swkbd.c or android/xr_android_pad.cpp
 #endif
 
 namespace
@@ -3009,6 +3009,30 @@ struct InvListener final : public Rml::EventListener
         break;
 
         case Rml::EventId::Click:
+#if defined(__SWITCH__) || defined(__ANDROID__)
+            if (s_screen == Screen::Dialog)
+            {
+                if (auto* in = rmlui_dynamic_cast<Rml::ElementFormControlInput*>(t))
+                {
+                    const Rml::String type = in->GetAttribute<Rml::String>("type", "text");
+                    if (type == "text" || type == "password")
+                    {
+                        const Rml::String now = in->GetValue();
+                        const Rml::String guide = in->GetAttribute<Rml::String>("data-guide", "");
+                        const int max_len = in->GetAttribute<int>("maxlength", 0);
+                        const bool numeric = in->GetAttribute<Rml::String>("data-kbd", "") == "num";
+                        char out[512];
+                        if (xr_nx_text_input(now.c_str(), guide.c_str(), numeric ? 1 : 0, max_len, out, sizeof(out)))
+                        {
+                            in->SetValue(out);
+                            if (in->HasAttribute("data-onsubmit"))
+                                queue_lua(in, "data-onsubmit", u16(-1));
+                        }
+                        break;
+                    }
+                }
+            }
+#endif
             if (Rml::Element* hook = up_to_attr(t, "data-onclick"))
                 queue_lua(hook, "data-onclick", u16(-1));
             else if (Rml::Element* act = up_to_class(t, "act"))
@@ -4186,8 +4210,8 @@ static void edit_done(Rml::ElementFormControlInput* in, bool submit)
         queue_lua(in, "data-onsubmit", u16(-1));
 }
 
-#ifdef __SWITCH__
-// The applet blocks until the player is done; the value lands as typed text would (a Change event -> data-onchange).
+#if defined(__SWITCH__) || defined(__ANDROID__)
+// The applet/IME dialog blocks until the player is done; the value lands as typed text would (a Change event -> data-onchange).
 static void edit_on_console(Rml::ElementFormControlInput* in)
 {
     const Rml::String now = in->GetValue();
@@ -4259,7 +4283,7 @@ static bool dialog_key(int dik)
             if (Rml::Element* hover = ctx->GetHoverElement())
                 if (Rml::ElementFormControlInput* in = text_input(hover))
                 {
-#ifdef __SWITCH__
+#if defined(__SWITCH__) || defined(__ANDROID__)
                     edit_on_console(in);
 #else
                     in->Focus();

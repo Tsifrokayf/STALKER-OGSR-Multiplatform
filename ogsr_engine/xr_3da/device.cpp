@@ -106,6 +106,7 @@ extern "C" void xr_vk_android_suspend();
 extern "C" void xr_vk_android_resume();
 extern "C" void xr_vk_android_resize(unsigned w, unsigned h);
 extern "C" void xr_android_pad_clear();
+extern "C" void xr_sound_device_pause(int pause);
 static std::atomic<bool> g_android_backgrounded{false};
 #endif
 
@@ -1943,7 +1944,8 @@ void CRenderDevice::OnAndroidBackground()
     // 3. Drop any active touch state so minimizing mid-drag never leaves stuck input on resume.
     xr_android_pad_clear();
 
-    // 4. Pause game simulation + audio emitters and mark device inactive so on_idle() skips rendering.
+    // 4. Pause game simulation + audio emitters and suspend OpenAL stream cleanly.
+    xr_sound_device_pause(1);
     OnWM_Activate(WPARAM(WA_INACTIVE) | (WPARAM(1) << 16), 0);
     b_is_Active = FALSE;
 }
@@ -1962,6 +1964,7 @@ void CRenderDevice::OnAndroidForeground()
     xr_vk_android_resume();
 
     xr_android_pad_clear();
+    xr_sound_device_pause(0);
 
     // 2. Resume game simulation + audio emitters and re-enable rendering.
     OnWM_Activate(WPARAM(WA_ACTIVE), 0);

@@ -12,7 +12,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #ifdef __ANDROID__
+#include <jni.h>
+#include <SDL2/SDL_system.h>
 #include <android/log.h>
+#include <string.h>
 #define XR_PAD_LOG(fmt, ...) __android_log_print(ANDROID_LOG_INFO, "ogsr", fmt, ##__VA_ARGS__)
 #else
 #define XR_PAD_LOG(fmt, ...) fprintf(stderr, "[ogsr] " fmt "\n", ##__VA_ARGS__)
@@ -23,12 +26,102 @@
 namespace
 {
 SDL_GameController* s_pad = nullptr;
+SDL_Sensor* s_gyro = nullptr;
 Uint32 s_nextScanMs = 0;
+Uint32 s_lastVibeMs = 0;
+#ifdef __ANDROID__
+int s_cachedDispRot = 1; // Surface.ROTATION_90 default landscape
+Uint32 s_nextRotQueryMs = 0;
+int s_cachedThermal = 0;
+Uint32 s_nextThermalQueryMs = 0;
+#endif
 
 // 1-frame latch for ultra-quick taps (< 1 frame duration) where SDL_FINGERDOWN and
 // SDL_FINGERUP both drain inside SDL_PollEvent before xr_nx_pad_poll() snapshots active fingers.
 struct FastTap { bool pending; uint32_t id; int32_t x; int32_t y; };
 FastTap s_fastTap{};
+
+void open_device_gyro()
+{
+    if (s_gyro)
+        return;
+    if (SDL_WasInit(SDL_INIT_SENSOR) == 0)
+        SDL_InitSubSystem(SDL_INIT_SENSOR);
+    const int n = SDL_NumSensors();
+    for (int i = 0; i < n; ++i)
+    {
+        if (SDL_SensorGetDeviceType(i) == SDL_SENSOR_GYRO)
+        {
+            s_gyro = SDL_SensorOpen(i);
+            if (s_gyro)
+            {
+                XR_PAD_LOG("[pad] gyro sensor %d opened: %s", i, SDL_SensorGetName(s_gyro));
+                return;
+            }
+        }
+    }
+}
+
+#ifdef __ANDROID__
+int query_android_static_int(const char* methodName, int fallback)
+{
+    JNIEnv* env = static_cast<JNIEnv*>(SDL_AndroidGetJNIEnv());
+    if (!env)
+        return fallback;
+    jobject act = static_cast<jobject>(SDL_AndroidGetActivity());
+    if (!act)
+        return fallback;
+    jclass cls = env->GetObjectClass(act);
+    int res = fallback;
+    if (cls)
+    {
+        jmethodID mid = env->GetStaticMethodID(cls, methodName, "()I");
+        if (mid)
+        {
+            res = int(env->CallStaticIntMethod(cls, mid));
+            if (env->ExceptionCheck())
+            {
+                env->ExceptionClear();
+                res = fallback;
+            }
+        }
+        else if (env->ExceptionCheck())
+        {
+            env->ExceptionClear();
+        }
+        env->DeleteLocalRef(cls);
+    }
+    env->DeleteLocalRef(act);
+    return res;
+}
+
+void vibrate_android_device(int durationMs, int amplitude)
+{
+    JNIEnv* env = static_cast<JNIEnv*>(SDL_AndroidGetJNIEnv());
+    if (!env)
+        return;
+    jobject act = static_cast<jobject>(SDL_AndroidGetActivity());
+    if (!act)
+        return;
+    jclass cls = env->GetObjectClass(act);
+    if (cls)
+    {
+        jmethodID mid = env->GetStaticMethodID(cls, "vibrateDevice", "(II)V");
+        if (mid)
+        {
+            env->CallStaticVoidMethod(cls, mid, jint(durationMs), jint(amplitude));
+            if (env->ExceptionCheck())
+                env->ExceptionClear();
+        }
+        else if (env->ExceptionCheck())
+        {
+            env->ExceptionClear();
+        }
+        env->DeleteLocalRef(cls);
+    }
+    env->DeleteLocalRef(act);
+}
+#endif
 
 void open_first_controller()
 {
@@ -108,16 +201,166 @@ extern "C" void xr_android_pad_clear(void)
     s_fastTap = {};
 }
 
+// Unified native keyboard dialog on Android (same C ABI as Switch nx/xr_nx_swkbd.c).
+// Blocks the calling engine thread until the user confirms or cancels the Android IME AlertDialog.
+extern "C" int xr_nx_text_input(const char* initial, const char* guide, int numeric, int max_len, char* out, unsigned out_size)
+{
+    if (!out || out_size == 0)
+        return 0;
+    out[0] = 0;
+#ifdef __ANDROID__
+    JNIEnv* env = static_cast<JNIEnv*>(SDL_AndroidGetJNIEnv());
+    if (!env)
+        return 0;
+    jobject act = static_cast<jobject>(SDL_AndroidGetActivity());
+    if (!act)
+        return 0;
+    jclass cls = env->GetObjectClass(act);
+    jmethodID mid = cls ? env->GetStaticMethodID(cls, "showTextInputDialog", "(Ljava/lang/String;Ljava/lang/String;ZI)Ljava/lang/String;") : nullptr;
+    int confirmed = 0;
+    if (mid)
+    {
+        jstring jInit = env->NewStringUTF(initial ? initial : "");
+        jstring jGuide = env->NewStringUTF(guide ? guide : "");
+        jstring jRes = static_cast<jstring>(env->CallStaticObjectMethod(cls, mid, jInit, jGuide, numeric ? JNI_TRUE : JNI_FALSE, jint(max_len)));
+        if (env->ExceptionCheck())
+        {
+            env->ExceptionDescribe();
+            env->ExceptionClear();
+            jRes = nullptr;
+        }
+        if (jRes)
+        {
+            const char* utf = env->GetStringUTFChars(jRes, nullptr);
+            if (utf)
+            {
+                snprintf(out, size_t(out_size), "%s", utf);
+                env->ReleaseStringUTFChars(jRes, utf);
+                confirmed = 1;
+            }
+            env->DeleteLocalRef(jRes);
+        }
+        if (jInit)
+            env->DeleteLocalRef(jInit);
+        if (jGuide)
+            env->DeleteLocalRef(jGuide);
+    }
+    else if (env->ExceptionCheck())
+    {
+        env->ExceptionClear();
+    }
+    if (cls)
+        env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(act);
+    s_fastTap = {};
+    return confirmed;
+#else
+    (void)initial;
+    (void)guide;
+    (void)numeric;
+    (void)max_len;
+    return 0;
+#endif
+}
+
+extern "C" int xr_android_thermal_status(void)
+{
+#ifdef __ANDROID__
+    const Uint32 now = SDL_GetTicks();
+    if (now >= s_nextThermalQueryMs)
+    {
+        s_nextThermalQueryMs = now + 2000;
+        s_cachedThermal = query_android_static_int("getThermalStatus", 0);
+    }
+    return s_cachedThermal;
+#else
+    return 0;
+#endif
+}
+
+extern "C" void xr_nx_pad_rumble(float low_amp, float high_amp, uint32_t duration_ms)
+{
+    if (duration_ms == 0)
+        return;
+    if (low_amp < 0.f) low_amp = 0.f;
+    if (low_amp > 1.f) low_amp = 1.f;
+    if (high_amp < 0.f) high_amp = 0.f;
+    if (high_amp > 1.f) high_amp = 1.f;
+    if (low_amp <= 0.001f && high_amp <= 0.001f)
+        return;
+
+    if (s_pad && SDL_GameControllerGetAttached(s_pad))
+    {
+        const Uint16 lo = Uint16(low_amp * 65535.f);
+        const Uint16 hi = Uint16(high_amp * 65535.f);
+        SDL_GameControllerRumble(s_pad, lo, hi, duration_ms);
+        return;
+    }
+#ifdef __ANDROID__
+    const Uint32 now = SDL_GetTicks();
+    if (now - s_lastVibeMs < 35)
+        return; // rate-limit phone haptic motor during full-auto fire
+    s_lastVibeMs = now;
+    const float peak = (low_amp > high_amp) ? low_amp : high_amp;
+    int amp = int(peak * 255.f);
+    if (amp < 18) amp = 18;
+    if (amp > 255) amp = 255;
+    int ms = int(duration_ms);
+    if (ms < 12) ms = 12;
+    if (ms > 300) ms = 300;
+    vibrate_android_device(ms, amp);
+#endif
+}
+
 extern "C" void xr_nx_pad_init(void)
 {
     SDL_SetHint(SDL_HINT_GAMECONTROLLER_USE_BUTTON_LABELS, "0"); // positions, see the header
     open_first_controller();
+    open_device_gyro();
 }
 
 extern "C" void xr_nx_pad_poll(xr_nx_pad_state* out)
 {
     *out = {};
     read_touch(out); // with or without a pad
+
+    if (s_gyro)
+    {
+        float g[3] = {0.f, 0.f, 0.f};
+        if (SDL_SensorGetData(s_gyro, g, 3) == 0)
+        {
+#ifdef __ANDROID__
+            const Uint32 now = SDL_GetTicks();
+            if (now >= s_nextRotQueryMs)
+            {
+                s_nextRotQueryMs = now + 500;
+                s_cachedDispRot = query_android_static_int("getDisplayRotation", 1);
+            }
+            // Android sensor frame (portrait natural): +X right, +Y up, +Z out of screen.
+            // ROTATION_90 (standard landscape): ScreenUp = +X, ScreenRight = -Y -> lookRight = -g[0], lookUp = +g[1].
+            // ROTATION_270 (reverse landscape): ScreenUp = -X, ScreenRight = +Y -> lookRight = +g[0], lookUp = -g[1].
+            if (s_cachedDispRot == 3) // Surface.ROTATION_270
+            {
+                out->gyro_yaw = g[0];
+                out->gyro_pitch = -g[1];
+            }
+            else if (s_cachedDispRot == 0) // Portrait fallback
+            {
+                out->gyro_yaw = -g[1];
+                out->gyro_pitch = -g[0];
+            }
+            else // Surface.ROTATION_90 (default landscape)
+            {
+                out->gyro_yaw = -g[0];
+                out->gyro_pitch = g[1];
+            }
+#else
+            out->gyro_yaw = -g[1];
+            out->gyro_pitch = -g[0];
+#endif
+            out->gyro_valid = 1;
+        }
+    }
     if (s_pad && !SDL_GameControllerGetAttached(s_pad))
     {
         XR_PAD_LOG("[pad] game controller disconnected");

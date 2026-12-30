@@ -158,6 +158,13 @@ void CActor::HitSector(CObject* who, CObject* weapon)
 
 void CActor::on_weapon_shot_start(CWeapon* weapon)
 {
+    if (weapon && this == Level().CurrentControlEntity())
+    {
+        // Scale haptic punch by weapon recoil angle (pistol -> light crisp tick, rifle -> medium, shotgun/RPG -> strong).
+        const float recoil = std::clamp(weapon->camMaxAngle / 0.14f, 0.25f, 1.0f);
+        xr_pad_rumble(0.35f + 0.55f * recoil, 0.25f + 0.55f * recoil, u32(28.f + 42.f * recoil));
+    }
+
     CWeaponMagazined* pWM = smart_cast<CWeaponMagazined*>(weapon);
     //*
     CCameraShotEffector* effector = smart_cast<CCameraShotEffector*>(Cameras().GetCamEffector(eCEShot));

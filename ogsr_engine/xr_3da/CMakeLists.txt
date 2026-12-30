@@ -130,6 +130,6 @@ if(CMAKE_SYSTEM_NAME STREQUAL "NintendoSwitch")
     target_link_options(xr_3da PRIVATE "-Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/xr_3da.map")
 
     # elf -> .nro (homebrew menu / Title Override launch). Target: xr_3da_nro -> ogsr.nro.
-    nx_generate_nacp(OUTPUT ogsr.nacp NAME "S.T.A.L.K.E.R. OGSR" AUTHOR "Tsifrokayf" VERSION "2.0.30")
+    nx_generate_nacp(OUTPUT ogsr.nacp NAME "S.T.A.L.K.E.R. OGSR" AUTHOR "Tsifrokayf" VERSION "2.0.31")
     nx_create_nro(xr_3da NACP ogsr.nacp OUTPUT ogsr.nro)
 endif()

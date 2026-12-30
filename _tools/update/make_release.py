@@ -21,7 +21,7 @@ import urllib.error
 import urllib.request
 
 PLATFORMS = ("nx", "android", "pc")
-DEFAULT_REPO = "babasha/OGSR-2"
+DEFAULT_REPO = "Tsifrokayf/STALKER-OGSR-Multiplatform"
 # Signing key: $OGSR_UPDATE_KEY, else ~/.ogsr/update_ed25519.pem (from WSL point it at /mnt/c/Users/<you>/.ogsr/...).
 DEFAULT_KEY = os.environ.get("OGSR_UPDATE_KEY", os.path.expanduser("~/.ogsr/update_ed25519.pem"))
 BIG_FILE = 4 << 20  # files from this size up are assets of their own

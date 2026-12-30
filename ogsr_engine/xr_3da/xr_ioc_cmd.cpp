@@ -10,6 +10,7 @@ int g_sigprof = 0;
 #include "CameraManager.h"
 #include "Environment.h"
 #include "xr_input.h"
+#include "IInputReceiver.h"
 #include "CustomHUD.h"
 #include <regex>
 #include "SkeletonMotions.h"
@@ -870,6 +871,10 @@ void CCC_Register()
     CMD1(CCC_SndTest, "snd_test");
 
     CMD3(CCC_ExclusiveMode, "input_exclusive_mode", &psDeviceFlags, rsExclusiveMode);
+    CMD4(CCC_Integer, "g_haptics", &g_haptics, 0, 1);
+    CMD4(CCC_Integer, "g_gyro_mode", &g_gyro_mode, 0, 2);
+    CMD4(CCC_Float, "g_gyro_sens", &g_gyro_sens, 0.1f, 5.0f);
+    CMD4(CCC_Integer, "g_gyro_invert_y", &g_gyro_invert_y, 0, 1);
 
     CMD1(CCC_HideConsole, "hide");
     CMD1(CCC_ClearConsole, "clear");

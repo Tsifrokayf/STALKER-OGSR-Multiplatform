@@ -89,8 +89,8 @@
 #include <RmlUi/Core.h>
 #include <RmlUi/Core/Elements/ElementFormControlInput.h>
 
-#ifdef __SWITCH__
-extern "C" int xr_nx_text_input(const char* initial, const char* guide, int numeric, int max_len, char* out, unsigned out_size); // nx/xr_nx_swkbd.c
+#if defined(__SWITCH__) || defined(__ANDROID__)
+extern "C" int xr_nx_text_input(const char* initial, const char* guide, int numeric, int max_len, char* out, unsigned out_size); // nx/xr_nx_swkbd.c or android/xr_android_pad.cpp
 #endif
 
 CSE_ALifeTraderAbstract* ch_info_get_from_id(u16 id);
@@ -1108,13 +1108,13 @@ void mk_delete()
     s_canvas_for = "-";
 }
 
-// the name: the PC -- into the box; the Switch -- the console's keyboard, then the pad goes on to "save"
+// the name: the PC -- into the box; Switch / Android -- native keyboard, then the pad goes on to "save"
 void mk_edit_name()
 {
     Rml::ElementFormControlInput* in = mk_input();
     if (!in)
         return;
-#ifdef __SWITCH__
+#if defined(__SWITCH__) || defined(__ANDROID__)
     char out[256];
     if (xr_nx_text_input(in->GetValue().c_str(), txt("mark_guide").c_str(), 0, 64, out, sizeof(out)))
     {
@@ -2233,6 +2233,13 @@ struct PdaListener final : public Rml::EventListener
                 s_dragged = false; // the end of a pan, not a click
                 break;
             }
+#if defined(__SWITCH__) || defined(__ANDROID__)
+            if (s_mk_open && t && t->GetId() == "mk-name")
+            {
+                mk_edit_name();
+                break;
+            }
+#endif
             if (Rml::Element* a = up_to_act(t))
                 act(a->GetAttribute<Rml::String>("data-act", ""));
             break;

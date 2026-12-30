@@ -24,6 +24,23 @@ ENGINE_API xr_pad_touch_state g_pad_touch{};
 ENGINE_API xr_touch_pad_state g_touch_pad{};
 ENGINE_API u32 g_pad_real_frame = 0;
 ENGINE_API bool g_pad_attached = false;
+ENGINE_API int g_haptics = 1;
+ENGINE_API int g_gyro_mode = 0;
+ENGINE_API float g_gyro_sens = 1.0f;
+ENGINE_API int g_gyro_invert_y = 0;
+ENGINE_API bool g_pad_aiming = false;
+
+ENGINE_API void xr_pad_rumble(float low_amp, float high_amp, u32 duration_ms)
+{
+#ifdef XR_INPUT_PAD
+    if (g_haptics)
+        xr_nx_pad_rumble(low_amp, high_amp, duration_ms);
+#else
+    (void)low_amp;
+    (void)high_amp;
+    (void)duration_ms;
+#endif
+}
 
 #define MOUSE_HOLD_TIME 60
 
@@ -291,6 +308,13 @@ void CInput::OnAppDeactivate(void)
         CurrentIR()->IR_OnDeactivate();
     memset(mouseState, 0, sizeof(mouseState));
     memset(KBState, 0, sizeof(KBState));
+#ifdef __ANDROID__
+    if (m_android_ptr_captured)
+    {
+        SDL_SetRelativeMouseMode(SDL_FALSE);
+        m_android_ptr_captured = false;
+    }
+#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -324,16 +348,28 @@ void CInput::OnFrame(void)
             DispatchTextInput(ev.text.text);
             break;
         case SDL_MOUSEBUTTONDOWN:
+#ifdef __ANDROID__
+            if (ev.button.which != SDL_TOUCH_MOUSEID)
+                m_android_mouse_seen = true;
+#endif
             DispatchMouseButton(ev.button.button, true);
             break;
         case SDL_MOUSEBUTTONUP:
             DispatchMouseButton(ev.button.button, false);
             break;
         case SDL_MOUSEMOTION:
+#ifdef __ANDROID__
+            if (ev.motion.which != SDL_TOUCH_MOUSEID)
+                m_android_mouse_seen = true;
+#endif
             if (!cbStack.empty() && (ev.motion.xrel || ev.motion.yrel))
                 cbStack.back()->IR_OnMouseMove(ev.motion.xrel, ev.motion.yrel);
             break;
         case SDL_MOUSEWHEEL:
+#ifdef __ANDROID__
+            if (ev.wheel.which != SDL_TOUCH_MOUSEID)
+                m_android_mouse_seen = true;
+#endif
             if (!cbStack.empty() && ev.wheel.y)
                 cbStack.back()->IR_OnMouseWheel(ev.wheel.y);
             break;
@@ -376,6 +412,23 @@ void CInput::OnFrame(void)
     if (!Device.b_is_Active)
         return;
 #endif
+#ifdef __ANDROID__
+    // External USB/Bluetooth mouse pointer capture (Android API 26+ View.requestPointerCapture via SDL2):
+    // activate automatically once a physical mouse is used in 3D play so camera look rotates 360 degrees
+    // smoothly without screen edges, and release when entering menus, inventory, PDA, or background.
+    {
+        const bool inPlay3D = g_pad_play_frame && (Device.dwFrame - g_pad_play_frame <= 2);
+        const bool wantCapture = m_android_mouse_seen && Device.b_is_Active && is_exclusive_mode && inPlay3D;
+        if (wantCapture != m_android_ptr_captured)
+        {
+            if (SDL_SetRelativeMouseMode(wantCapture ? SDL_TRUE : SDL_FALSE) == 0)
+            {
+                m_android_ptr_captured = wantCapture;
+                Msg("[input] Android USB/BT mouse pointer capture: %s", wantCapture ? "ON" : "OFF");
+            }
+        }
+    }
+#endif
 #ifdef XR_INPUT_PAD
     PollNxPad();
 #endif
@@ -413,8 +466,15 @@ bool CInput::get_dik_name(int dik, char* dest, int dest_sz) const
 
 void CInput::clip_cursor(bool clip)
 {
-#if defined(__SWITCH__) || defined(XR_PLATFORM_MOBILE)
-    (void)clip; // no desktop cursor to grab on Horizon / Android / iOS
+#if defined(__ANDROID__)
+    if (!clip && pInput && pInput->m_android_ptr_captured)
+    {
+        SDL_SetRelativeMouseMode(SDL_FALSE);
+        pInput->m_android_ptr_captured = false;
+    }
+    return;
+#elif defined(__SWITCH__) || defined(XR_PLATFORM_MOBILE)
+    (void)clip; // no desktop cursor to grab on Horizon / iOS
     return;
 #endif
     if (!pInput || !pInput->window())
@@ -828,7 +888,26 @@ void CInput::PollNxPad()
         m_nx_look_rem[1] += g_touch_pad.look_y;
     }
     g_touch_pad.look_x = g_touch_pad.look_y = 0.f;
-    if ((dtMs || touchPad) && !cbStack.empty())
+    // Unified Gyro Aim (Android device gyroscope & Switch SixAxis):
+    // g_gyro_mode: 0 = Off, 1 = Aim Only (ADS), 2 = Always in 3D play.
+    const bool gyroActive = inPlay && dtMs && s.gyro_valid && g_gyro_mode != 0 && (g_gyro_mode == 2 || g_pad_aiming);
+    if (gyroActive)
+    {
+        constexpr float kGyroDead = 0.015f; // rad/s deadzone suppresses static sensor bias
+        auto dead = [](float v) -> float {
+            const float a = v < 0.f ? -v : v;
+            if (a <= kGyroDead)
+                return 0.f;
+            return v < 0.f ? -(a - kGyroDead) : (a - kGyroDead);
+        };
+        const float gy = dead(s.gyro_yaw);
+        const float gp = dead(s.gyro_pitch);
+        const float kScale = 220.f * g_gyro_sens * float(dtMs) * 0.001f;
+        const float ySign = g_gyro_invert_y ? 1.f : -1.f; // look up = negative mouse dy
+        m_nx_look_rem[0] += gy * kScale;
+        m_nx_look_rem[1] += gp * kScale * ySign;
+    }
+    if ((dtMs || touchPad || gyroActive) && !cbStack.empty())
     {
         m_nx_look_rem[0] += axis(s.rx) * kLookSpeed * float(dtMs) * 0.001f;
         m_nx_look_rem[1] += -axis(s.ry) * kLookSpeed * float(dtMs) * 0.001f; // stick up = mouse up = negative y

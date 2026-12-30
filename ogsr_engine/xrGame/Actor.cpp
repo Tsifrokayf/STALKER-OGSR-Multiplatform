@@ -523,6 +523,30 @@ void CActor::Hit(SHit* pHDS)
 
     { LoadProf::Scope _lp("actor.hit_mark"); HitMark(HDS.damage(), HDS.dir, HDS.who, HDS.bone(), HDS.p_in_bone_space, HDS.impulse, HDS.hit_type); }
 
+    if (this == Level().CurrentControlEntity() && g_Alive() && HDS.damage() > 0.005f)
+    {
+        if (HDS.hit_type == ALife::eHitTypeExplosion)
+        {
+            const float str = std::clamp(HDS.damage() * 1.6f, 0.45f, 1.0f);
+            xr_pad_rumble(str, str * 0.75f, 220);
+        }
+        else if (HDS.hit_type == ALife::eHitTypeFireWound || HDS.hit_type == ALife::eHitTypeWound || HDS.hit_type == ALife::eHitTypeStrike)
+        {
+            const float str = std::clamp(HDS.damage() * 2.2f, 0.3f, 0.95f);
+            xr_pad_rumble(str * 0.85f, str, u32(75.f + 75.f * str));
+        }
+        else
+        {
+            static u32 s_lastEnvRumble = 0;
+            if (Device.dwTimeGlobal - s_lastEnvRumble >= 350)
+            {
+                s_lastEnvRumble = Device.dwTimeGlobal;
+                const float str = std::clamp(HDS.damage() * 1.8f, 0.18f, 0.6f);
+                xr_pad_rumble(str * 0.6f, str * 0.4f, 45);
+            }
+        }
+    }
+
     LoadProf::Scope _lp_rest("actor.hit_alive"); // the belt and CEntityAlive::Hit (conditions, wounds, HitSignal)
     float hit_power = HitArtefactsOnBelt(HDS.damage(), HDS.hit_type);
 

@@ -1732,6 +1732,13 @@ void UIRmlInternal::HudFrame()
         apply();
     if (wheel_allowed())
         g_pad_play_frame = Device.dwFrame; // the pad sends the in-play keys (xr_input_sdl.cpp PollNxPad)
+    {
+        bool aiming = false;
+        if (CActor* a = Actor())
+            if (auto* w = smart_cast<CWeapon*>(a->inventory().ActiveItem()))
+                aiming = w->IsZoomed();
+        g_pad_aiming = aiming;
+    }
     wheel_frame();
 }
 

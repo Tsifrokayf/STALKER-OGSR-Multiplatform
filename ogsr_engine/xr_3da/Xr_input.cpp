@@ -15,6 +15,12 @@ ENGINE_API xr_pad_touch_state g_pad_touch{};
 ENGINE_API xr_touch_pad_state g_touch_pad{};
 ENGINE_API u32 g_pad_real_frame = 0;
 ENGINE_API bool g_pad_attached = false;
+ENGINE_API int g_haptics = 1;
+ENGINE_API int g_gyro_mode = 0;
+ENGINE_API float g_gyro_sens = 1.0f;
+ENGINE_API int g_gyro_invert_y = 0;
+ENGINE_API bool g_pad_aiming = false;
+ENGINE_API void xr_pad_rumble(float, float, u32) {}
 
 #ifdef _MSC_VER
 

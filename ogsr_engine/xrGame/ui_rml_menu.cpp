@@ -39,6 +39,13 @@
 #endif
 #include <sys/stat.h>
 
+#if defined(__SWITCH__) || defined(__ANDROID__)
+extern "C" int xr_nx_text_input(const char* initial, const char* guide, int numeric, int max_len, char* out, unsigned out_size);
+#endif
+#ifndef _MSC_VER
+extern "C" unsigned xr_vk_upscaler_caps(void);
+#endif
+
 // ⚠windowsx.h (via the precompiled header) defines these as one-argument macros
 // over GetWindow(); Rml::Element declares methods with the same names and the
 // macro turns the declaration into a comma expression. See ui_rml.cpp.
@@ -1302,7 +1309,25 @@ void build_option(Rml::Element* row)
                     continue;
                 const size_t bar = item.find('|');
                 const xr_string val = item.substr(0, bar);
-                const xr_string cap = (bar == xr_string::npos) ? val : item.substr(bar + 1);
+                xr_string cap = (bar == xr_string::npos) ? val : item.substr(bar + 1);
+#ifndef _MSC_VER
+                // Live GPU hardware capability badges so non-Adreno / Switch users see which paths run natively vs fallback.
+                if (entry == "r_upscaler" || entry == "r_frame_gen")
+                {
+                    const unsigned caps = xr_vk_upscaler_caps();
+                    if (entry == "r_upscaler")
+                    {
+                        if (val == "1")
+                            cap += (caps & 1u) ? " [HW Tensor]" : ((caps & 8u) ? " [FP16 CNN]" : " [FP32 CNN]");
+                        else if (val == "2")
+                            cap += (caps & 2u) ? " [HW GPU]" : " [-> SGSR]";
+                    }
+                    else if (entry == "r_frame_gen" && val == "3")
+                    {
+                        cap += (caps & 4u) ? " [HW GPU]" : " [-> FSR3 MV]";
+                    }
+                }
+#endif
                 if (same_value(cur.c_str(), val.c_str()))
                     selected = int(ctl->items.size());
                 ctl->items.emplace_back(val, cap);
@@ -2652,7 +2677,7 @@ void do_action(const xr_string& a)
     else if (a == "save-do")
     {
         xr_string name = typed_save_name();
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(__SWITCH__)
         if (name.empty())
         {
             time_t now = time(nullptr);
@@ -2787,7 +2812,7 @@ void show_screen(Screen s)
         break;
     case Screen::Save:
         fill_saves();
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(__SWITCH__)
         if (Rml::Element* box = by_id("save-name"))
             if (auto* input = rmlui_dynamic_cast<Rml::ElementFormControlInput*>(box))
             {
@@ -2875,6 +2900,25 @@ bool build_menu()
         e->AddEventListener(Rml::EventId::Click, new LinkListener(attr(e, "data-url").c_str()), false);
         ++wired;
     }
+
+#if defined(__SWITCH__) || defined(__ANDROID__)
+    // Native OS keyboard (Android IME / Switch swkbd) on tapping the save-name field.
+    struct SaveNameClickListener : Rml::EventListener
+    {
+        void ProcessEvent(Rml::Event& ev) override
+        {
+            if (auto* input = rmlui_dynamic_cast<Rml::ElementFormControlInput*>(ev.GetCurrentElement()))
+            {
+                char out[128];
+                if (xr_nx_text_input(input->GetValue().c_str(), "Save name", 0, 48, out, sizeof(out)))
+                    input->SetValue(out);
+            }
+        }
+        void OnDetach(Rml::Element*) override { delete this; }
+    };
+    if (Rml::Element* box = by_id("save-name"))
+        box->AddEventListener(Rml::EventId::Click, new SaveNameClickListener(), false);
+#endif
 
     // The three lines along the bottom, as the old screen composed them. The
     // labels are content (a translated build is somebody else's problem), the
@@ -3170,6 +3214,21 @@ bool UIRml::MenuOnKey(int dik, bool down)
         move_save(nav == Nav::Down ? 1 : -1);
         return true;
     }
+
+#if defined(__SWITCH__) || defined(__ANDROID__)
+    // Gamepad X on the Save screen opens the native OS keyboard to edit the save name.
+    if (s_screen == Screen::Save && !s_mb_open && nav == Nav::PadX)
+    {
+        if (Rml::Element* box = by_id("save-name"))
+            if (auto* input = rmlui_dynamic_cast<Rml::ElementFormControlInput*>(box))
+            {
+                char out[128];
+                if (xr_nx_text_input(input->GetValue().c_str(), "Save name", 0, 48, out, sizeof(out)))
+                    input->SetValue(out);
+            }
+        return true;
+    }
+#endif
 
     if (nav == Nav::Back)
     {

@@ -198,6 +198,24 @@
                 <span class="lbl">Лимит FPS</span><span class="ctl"/>
             </div>
 
+            <div class="opt" data-opt="r_vk_prerotate" data-type="check"
+                 data-tip="Vulkan Hardware Pre-Rotation [Android SurfaceFlinger HWC]"
+                 data-tip2="Передаёт кадр в нативной ориентации панели дисплея (убирает VK_SUBOPTIMAL_KHR и GPU-композицию SurfaceFlinger на Android).">
+                <span class="lbl">Vulkan Pre-Rotation (Android)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_vk_frame_pacing" data-type="check"
+                 data-tip="Аппаратный Frame Pacing [VK_GOOGLE_display_timing]"
+                 data-tip2="Синхронизирует подачу кадров и FrameGen с реальной фазой VSYNC дисплея для идеально ровного фреймтайма.">
+                <span class="lbl">Frame Pacing (Display Timing)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="r_thermal_guard" data-type="check"
+                 data-tip="Термозащита Android [PowerManager Thermal API]"
+                 data-tip2="При сильном перегреве (SEVERE/CRITICAL) мягко ограничивает FPS до 60 и снижает тяжёлые эффекты, предотвращая резкий троттлинг.">
+                <span class="lbl">Термозащита (Thermal Guard)</span><span class="ctl"/>
+            </div>
+
             <div class="opt" data-opt="rs_v_sync" data-type="check"
                  data-tip="Вертикальная синхронизация [Убирает разрывы, +задержка]"
                  data-tip2="Синхронизирует вывод кадров с обновлением экрана. На Android с MAILBOX обычно лучше держать выключенной для минимального инпут-лага.">
@@ -876,6 +894,34 @@
                  data-tip="Инверсия вертикальной оси Y [Удобство]"
                  data-tip2="Меняет направление взгляда вверх/вниз на противоположное.">
                 <span class="lbl">Инверсия оси Y</span><span class="ctl"/>
+            </div>
+
+            <div class="opt-hdr">Вибрация и гироскоп (Android / Switch)</div>
+
+            <div class="opt" data-opt="g_haptics" data-type="check"
+                 data-tip="Вибрация при стрельбе и уроне [Android Vibrator / Геймпад / HD Rumble]"
+                 data-tip2="Тактильная отдача при выстрелах, взрывах и попаданиях по игроку (поддерживает вибромотор телефона, геймпады и Nintendo Switch HD Rumble).">
+                <span class="lbl">Вибрация (Haptics)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="g_gyro_mode" data-type="list"
+                 data-values="0|Выкл;1|Только в прицеле (ADS);2|Всегда в игре"
+                 data-tip="Прицеливание гироскопом [Android Gyro / Switch SixAxis]"
+                 data-tip2="Позволяет доводить прицел наклоном и поворотом устройства (учитывает ориентацию экрана)."
+                 data-val-tips="0|Гироскоп отключён.;1|Гироскоп включается только при прицеливании (ADS) — идеально для точного доведения.;2|Гироскоп активен постоянно во время игры от первого лица.">
+                <span class="lbl">Гироскоп (прицел)</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="g_gyro_sens" data-type="track" data-min="0.1" data-max="5.0" data-step="0.1"
+                 data-tip="Чувствительность гироскопа [Удобство]"
+                 data-tip2="Множитель скорости поворота камеры от наклонов устройства (по умолчанию 1.0).">
+                <span class="lbl">Чувствительность гироскопа</span><span class="ctl"/>
+            </div>
+
+            <div class="opt" data-opt="g_gyro_invert_y" data-type="check"
+                 data-tip="Инверсия вертикали гироскопа [Удобство]"
+                 data-tip2="Меняет направление наклона вверх/вниз при управлении гироскопом.">
+                <span class="lbl">Инверсия Y гироскопа</span><span class="ctl"/>
             </div>
         </div>
 

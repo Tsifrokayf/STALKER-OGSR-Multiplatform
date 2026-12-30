@@ -654,6 +654,19 @@ bool CVulkanHW::CreateLogicalDevice()
                 Msg("[Vulkan] VK_KHR_pipeline_executable_properties not available (no register/occupancy readout)");
             }
         }
+#ifdef VK_GOOGLE_display_timing
+        // Optional: VK_GOOGLE_display_timing — Android hardware VSYNC cadence & presentation pacing.
+        {
+            for (const auto& ext : availableExts) {
+                if (strcmp(VK_GOOGLE_DISPLAY_TIMING_EXTENSION_NAME, ext.extensionName) == 0) {
+                    enabledExtensions.push_back(VK_GOOGLE_DISPLAY_TIMING_EXTENSION_NAME);
+                    m_bDisplayTimingSupported = true;
+                    Msg("[Vulkan] VK_GOOGLE_display_timing: ENABLED (hardware frame pacing)");
+                    break;
+                }
+            }
+        }
+#endif
 #ifdef VK_QCOM_image_processing
         // Optional: VK_QCOM_image_processing — hardware polyphase Lanczos2 convolution unit on Adreno GPUs
         // (drives Qualcomm HW Polyphase SR mode in VK::Upscaler).
@@ -873,6 +886,18 @@ bool CVulkanHW::CreateLogicalDevice()
     Msg("[Vulkan] Logical device created");
 #ifdef __ANDROID__
     xr_vk_android_load_device(m_Device);
+#endif
+#ifdef VK_GOOGLE_display_timing
+    if (m_bDisplayTimingSupported) {
+        m_pfnGetRefreshCycleDuration = reinterpret_cast<PFN_vkGetRefreshCycleDurationGOOGLE>(
+            vkGetDeviceProcAddr(m_Device, "vkGetRefreshCycleDurationGOOGLE"));
+        m_pfnGetPastPresentationTiming = reinterpret_cast<PFN_vkGetPastPresentationTimingGOOGLE>(
+            vkGetDeviceProcAddr(m_Device, "vkGetPastPresentationTimingGOOGLE"));
+        if (!m_pfnGetRefreshCycleDuration || !m_pfnGetPastPresentationTiming) {
+            m_bDisplayTimingSupported = false;
+            Msg("[Vulkan] VK_GOOGLE_display_timing proc lookup failed — disabling pacing");
+        }
+    }
 #endif
 
     // Получаем queue handles. When families coincide, vkGetDeviceQueue(fam, 0)

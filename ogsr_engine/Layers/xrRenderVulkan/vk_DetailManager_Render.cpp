@@ -108,12 +108,59 @@ void CDetailManager::ExtractInteractors()
             }
         }
 
+        int filled = 0;
         for (int c = 0; c < 3; ++c) {
             if (!closest[c].obj) continue;
             Fvector p = closest[c].obj->Position();
             float r = closest[c].obj->Radius();
             r = _min(_max(r, 0.5f), 2.0f);
-            m_Interactors.cur().v[1 + c].set(p.x, p.y, p.z, r);
+            m_Interactors.cur().v[1 + filled].set(p.x, p.y, p.z, r);
+            ++filled;
+        }
+
+        // Persistent interactive grass trail behind the player (Android / Switch / PC):
+        // drop a fading footprint node every ~0.85 m of player movement and fill any unused
+        // vInteractors[1..3] slots so grass stays bent in the player's wake for ~4.5 seconds
+        // with zero extra GPU texture/descriptor cost.
+        struct TrailNode { Fvector pos; float bornTime; };
+        constexpr int   kMaxTrail    = 6;
+        constexpr float kTrailDecayS = 4.5f;
+        constexpr float kTrailStepSq = 0.85f * 0.85f;
+        static TrailNode s_trail[kMaxTrail]{};
+        static int       s_trailCount = 0;
+        static Fvector   s_lastDrop{ 1e9f, 1e9f, 1e9f };
+        const float      nowS = Device.fTimeGlobal;
+
+        // Reset trail after level load / teleport (> 15 m jump) or time rewind.
+        const float jumpDx = eye.x - s_lastDrop.x;
+        const float jumpDz = eye.z - s_lastDrop.z;
+        const float jumpSq = jumpDx * jumpDx + jumpDz * jumpDz;
+        if (s_trailCount > 0 && (nowS < s_trail[0].bornTime || jumpSq > 225.0f)) {
+            s_trailCount = 0;
+            s_lastDrop = eye;
+        }
+        if (jumpSq >= kTrailStepSq) {
+            // Shift newest trail node to index 0.
+            const int moveN = _min(s_trailCount, kMaxTrail - 1);
+            for (int k = moveN; k > 0; --k)
+                s_trail[k] = s_trail[k - 1];
+            s_trail[0] = { s_lastDrop.x > 1e8f ? eye : s_lastDrop, nowS };
+            if (s_trailCount < kMaxTrail) ++s_trailCount;
+            s_lastDrop = eye;
+        }
+
+        for (int t = 0; t < s_trailCount && filled < 3; ++t) {
+            const float age = nowS - s_trail[t].bornTime;
+            if (age < 0.0f || age >= kTrailDecayS) continue;
+            const float dx = s_trail[t].pos.x - eye.x;
+            const float dz = s_trail[t].pos.z - eye.z;
+            if (dx * dx + dz * dz < 0.30f * 0.30f) continue; // player interactor[0] already covers this spot
+            const float fade = 1.0f - (age / kTrailDecayS);
+            const float rad  = 1.05f * fade;
+            if (rad > 0.12f) {
+                m_Interactors.cur().v[1 + filled].set(s_trail[t].pos.x, s_trail[t].pos.y, s_trail[t].pos.z, rad);
+                ++filled;
+            }
         }
     }
     m_Interactors.cur().frame = RV().frameIndex;

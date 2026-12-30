@@ -103,6 +103,13 @@ public:
     bool       m_bOpticalFlowSupported   = false;
     bool       m_bCoopMatrixSupported    = false;
 
+    // Android Frame Pacing (VK_GOOGLE_display_timing): hardware refresh duration + presentation timestamps
+    bool       m_bDisplayTimingSupported = false;
+#ifdef VK_GOOGLE_display_timing
+    PFN_vkGetRefreshCycleDurationGOOGLE   m_pfnGetRefreshCycleDuration   = nullptr;
+    PFN_vkGetPastPresentationTimingGOOGLE m_pfnGetPastPresentationTiming = nullptr;
+#endif
+
     // Window handle (аналог m_hWnd из DX11)
     HWND m_hWnd = nullptr;
 

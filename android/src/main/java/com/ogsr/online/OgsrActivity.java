@@ -1,16 +1,36 @@
 package com.ogsr.online;
 
 import android.app.ActivityManager;
+import android.app.AlertDialog;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.graphics.Color;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.PowerManager;
 import android.os.Process;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
+import android.os.VibratorManager;
 import android.system.Os;
+import android.text.InputFilter;
+import android.text.InputType;
+import android.view.Display;
+import android.view.KeyEvent;
+import android.view.Surface;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
@@ -20,10 +40,13 @@ import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -39,6 +62,10 @@ public class OgsrActivity extends SDLActivity {
     public static final String EXTRA_PRESET        = "ogsr_preset";
     public static final String EXTRA_RENDER_SCALE  = "ogsr_render_scale";
     public static final String EXTRA_FPS_LIMIT     = "ogsr_fps_limit";
+    public static final String EXTRA_UPSCALER      = "ogsr_upscaler";
+    public static final String EXTRA_UPSCALER_QUAL = "ogsr_upscaler_qual";
+    public static final String EXTRA_FRAMEGEN      = "ogsr_framegen";
+    public static final String EXTRA_OVERRIDE_GFX  = "ogsr_override_gfx";
     public static final String EXTRA_FORCE_OVERLAY = "ogsr_force_overlay";
 
     private static final String RUNNING_STATE_FILE = "running_engine.txt";
@@ -56,7 +83,173 @@ public class OgsrActivity extends SDLActivity {
     }
 
     private static volatile boolean sEngineRunning = false;
+    private static volatile WeakReference<OgsrActivity> sInstance = new WeakReference<>(null);
+    private static volatile boolean sNativeReady = false;
     public static boolean isEngineRunning() { return sEngineRunning; }
+
+    private static native void nativeSetAudioPaused(boolean paused);
+
+    private static void safeSetAudioPaused(boolean paused) {
+        if (!sNativeReady) return;
+        try {
+            nativeSetAudioPaused(paused);
+        } catch (UnsatisfiedLinkError ignored) {}
+    }
+
+    /**
+     * Native JNI bridge for Android device haptics (touch gameplay fallback when no gamepad rumble).
+     */
+    public static void vibrateDevice(int durationMs, int amplitude) {
+        final OgsrActivity act = sInstance.get();
+        if (act == null || durationMs <= 0) return;
+        try {
+            Vibrator vib = null;
+            if (Build.VERSION.SDK_INT >= 31) {
+                VibratorManager vm = (VibratorManager) act.getSystemService(Context.VIBRATOR_MANAGER_SERVICE);
+                if (vm != null) vib = vm.getDefaultVibrator();
+            } else {
+                vib = (Vibrator) act.getSystemService(Context.VIBRATOR_SERVICE);
+            }
+            if (vib == null || !vib.hasVibrator()) return;
+            int amp = Math.max(1, Math.min(255, amplitude));
+            if (Build.VERSION.SDK_INT >= 26) {
+                vib.vibrate(VibrationEffect.createOneShot(durationMs, amp));
+            } else {
+                vib.vibrate(durationMs);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    /**
+     * Native JNI bridge returning current display rotation (Surface.ROTATION_0/90/180/270) for Gyro Aim.
+     */
+    @SuppressWarnings("deprecation")
+    public static int getDisplayRotation() {
+        final OgsrActivity act = sInstance.get();
+        if (act == null) return Surface.ROTATION_90;
+        try {
+            Display d = (Build.VERSION.SDK_INT >= 30) ? act.getDisplay() : act.getWindowManager().getDefaultDisplay();
+            return d != null ? d.getRotation() : Surface.ROTATION_90;
+        } catch (Exception e) {
+            return Surface.ROTATION_90;
+        }
+    }
+
+    /**
+     * Native JNI bridge returning PowerManager thermal status (API 29+):
+     * 0=NONE, 1=LIGHT, 2=MODERATE, 3=SEVERE, 4=CRITICAL, 5=EMERGENCY, 6=SHUTDOWN.
+     */
+    public static int getThermalStatus() {
+        final OgsrActivity act = sInstance.get();
+        if (act == null || Build.VERSION.SDK_INT < 29) return 0;
+        try {
+            PowerManager pm = (PowerManager) act.getSystemService(Context.POWER_SERVICE);
+            return pm != null ? pm.getCurrentThermalStatus() : 0;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /**
+     * Native JNI bridge for xr_nx_text_input() on Android.
+     * Opens an Android IME AlertDialog on the UI thread, blocks the calling engine thread until
+     * confirmed/cancelled, and returns the UTF-8 string (or null on cancel).
+     */
+    public static String showTextInputDialog(final String initial, final String guide,
+                                             final boolean numeric, final int maxLen) {
+        final OgsrActivity act = sInstance.get();
+        if (act == null || act.isFinishing() || act.isDestroyed()) {
+            return null;
+        }
+        final CountDownLatch latch = new CountDownLatch(1);
+        final AtomicReference<String> result = new AtomicReference<>(null);
+        act.runOnUiThread(() -> {
+            try {
+                final EditText edit = new EditText(act);
+                edit.setSingleLine(true);
+                edit.setTextColor(Color.rgb(236, 226, 200));
+                edit.setHintTextColor(Color.rgb(142, 134, 114));
+                edit.setBackgroundColor(Color.rgb(26, 30, 24));
+                int pad = Math.round(12 * act.getResources().getDisplayMetrics().density);
+                edit.setPadding(pad, pad, pad, pad);
+                if (numeric) {
+                    edit.setInputType(InputType.TYPE_CLASS_NUMBER);
+                } else {
+                    edit.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+                }
+                edit.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+                if (maxLen > 0) {
+                    edit.setFilters(new InputFilter[] { new InputFilter.LengthFilter(maxLen) });
+                }
+                if (guide != null && !guide.isEmpty()) {
+                    edit.setHint(guide);
+                }
+                if (initial != null && !initial.isEmpty()) {
+                    edit.setText(initial);
+                    edit.setSelection(initial.length());
+                }
+
+                FrameLayout container = new FrameLayout(act);
+                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                lp.setMargins(pad, pad / 2, pad, pad / 2);
+                container.addView(edit, lp);
+
+                String title = (guide != null && !guide.isEmpty()) ? guide : "Ввод текста";
+                final AlertDialog dialog = new AlertDialog.Builder(act, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle(title)
+                        .setView(container)
+                        .setPositiveButton("OK", (d, w) -> {
+                            result.set(edit.getText() != null ? edit.getText().toString() : "");
+                        })
+                        .setNegativeButton("Отмена", (d, w) -> {
+                            result.set(null);
+                        })
+                        .setOnCancelListener(d -> result.set(null))
+                        .create();
+
+                edit.setOnEditorActionListener((v, actionId, event) -> {
+                    if (actionId == EditorInfo.IME_ACTION_DONE
+                            || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_DOWN)) {
+                        result.set(edit.getText() != null ? edit.getText().toString() : "");
+                        dialog.dismiss();
+                        return true;
+                    }
+                    return false;
+                });
+
+                dialog.setOnDismissListener(d -> {
+                    try {
+                        InputMethodManager imm = (InputMethodManager) act.getSystemService(Context.INPUT_METHOD_SERVICE);
+                        if (imm != null) imm.hideSoftInputFromWindow(edit.getWindowToken(), 0);
+                    } catch (Exception ignored) {}
+                    act.hideSystemUI();
+                    latch.countDown();
+                });
+
+                if (dialog.getWindow() != null) {
+                    dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
+                }
+                dialog.show();
+                edit.requestFocus();
+                edit.postDelayed(() -> {
+                    try {
+                        InputMethodManager imm = (InputMethodManager) act.getSystemService(Context.INPUT_METHOD_SERVICE);
+                        if (imm != null) imm.showSoftInput(edit, InputMethodManager.SHOW_IMPLICIT);
+                    } catch (Exception ignored) {}
+                }, 100);
+            } catch (Exception e) {
+                AppLog.e("OgsrActivity", "showTextInputDialog failed", e);
+                latch.countDown();
+            }
+        });
+        try {
+            latch.await();
+        } catch (InterruptedException ignored) {
+            Thread.currentThread().interrupt();
+        }
+        return result.get();
+    }
 
     /**
      * Cross-process check: verifies whether the dedicated :engine process is currently alive
@@ -129,6 +322,63 @@ public class OgsrActivity extends SDLActivity {
     private TouchOverlayView mTouchOverlay;
     private String mTouchMode = "rml";
     private File mGameDir;
+    private AudioManager mAudioManager;
+    private AudioFocusRequest mAudioFocusRequest;
+    private boolean mNoisyReceiverRegistered = false;
+
+    private final AudioManager.OnAudioFocusChangeListener mAudioFocusListener = focusChange -> {
+        if (focusChange == AudioManager.AUDIOFOCUS_LOSS || focusChange == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+            safeSetAudioPaused(true);
+        } else if (focusChange == AudioManager.AUDIOFOCUS_GAIN) {
+            safeSetAudioPaused(false);
+        }
+    };
+
+    private final BroadcastReceiver mNoisyReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction())) {
+                AppLog.i("OgsrActivity", "Audio becoming noisy (headphones unplugged) — pausing audio stream");
+                safeSetAudioPaused(true);
+            }
+        }
+    };
+
+    private void requestGameAudioFocus() {
+        try {
+            if (mAudioManager == null) {
+                mAudioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+            }
+            if (mAudioManager == null) return;
+            if (Build.VERSION.SDK_INT >= 26) {
+                if (mAudioFocusRequest == null) {
+                    AudioAttributes attrs = new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_GAME)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build();
+                    mAudioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                            .setAudioAttributes(attrs)
+                            .setAcceptsDelayedFocusGain(true)
+                            .setOnAudioFocusChangeListener(mAudioFocusListener)
+                            .build();
+                }
+                mAudioManager.requestAudioFocus(mAudioFocusRequest);
+            } else {
+                mAudioManager.requestAudioFocus(mAudioFocusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private void abandonGameAudioFocus() {
+        try {
+            if (mAudioManager == null) return;
+            if (Build.VERSION.SDK_INT >= 26 && mAudioFocusRequest != null) {
+                mAudioManager.abandonAudioFocusRequest(mAudioFocusRequest);
+            } else {
+                mAudioManager.abandonAudioFocus(mAudioFocusListener);
+            }
+        } catch (Exception ignored) {}
+    }
 
     @Override
     protected String[] getLibraries() {
@@ -204,7 +454,19 @@ public class OgsrActivity extends SDLActivity {
         }
 
         super.onCreate(savedInstanceState);
+        sInstance = new WeakReference<>(this);
+        sNativeReady = true;
         sEngineRunning = true;
+        requestGameAudioFocus();
+        try {
+            IntentFilter noisyFilter = new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(mNoisyReceiver, noisyFilter, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                registerReceiver(mNoisyReceiver, noisyFilter);
+            }
+            mNoisyReceiverRegistered = true;
+        } catch (Exception ignored) {}
         String gameName = intent != null ? intent.getStringExtra(EXTRA_GAME_NAME) : "";
         writeRunningStateFile(this, mGameDir.getAbsolutePath(), gameName);
         hideSystemUI();
@@ -232,12 +494,26 @@ public class OgsrActivity extends SDLActivity {
         if (!appdata.exists()) appdata.mkdirs();
         File userLtx = new File(appdata, "user.ltx");
 
+        boolean overrideGfx = intent.getBooleanExtra(EXTRA_OVERRIDE_GFX, false);
         Map<String, String> overrides = new LinkedHashMap<>();
         String scale = intent.getStringExtra(EXTRA_RENDER_SCALE);
         String fps = intent.getStringExtra(EXTRA_FPS_LIMIT);
-        if (scale != null && !scale.isEmpty()) overrides.put("r_render_scale", scale);
-        if (fps != null && !fps.isEmpty()) overrides.put("r_fps_lock", fps);
-        overrides.put("touch_controls", "rml".equals(mTouchMode) ? "1" : "0");
+        String upscaler = intent.getStringExtra(EXTRA_UPSCALER);
+        String upscalerQual = intent.getStringExtra(EXTRA_UPSCALER_QUAL);
+        String framegen = intent.getStringExtra(EXTRA_FRAMEGEN);
+
+        if (!userLtx.exists() || overrideGfx) {
+            if (scale != null && !scale.isEmpty()) overrides.put("r_render_scale", scale);
+            if (fps != null && !fps.isEmpty()) overrides.put("r_fps_lock", fps);
+            if (upscaler != null && !upscaler.isEmpty()) overrides.put("r_upscaler", upscaler);
+            if (upscalerQual != null && !upscalerQual.isEmpty()) overrides.put("r_upscaler_quality", upscalerQual);
+            if (framegen != null && !framegen.isEmpty()) overrides.put("r_frame_gen", framegen);
+        }
+        // Only write touch_controls on first creation or when user explicitly enabled launcher override;
+        // otherwise respect whatever the player configured in-game (including Auto-Tune 60 FPS!).
+        if (!userLtx.exists() || overrideGfx) {
+            overrides.put("touch_controls", "rml".equals(mTouchMode) ? "1" : "0");
+        }
 
         if (!userLtx.exists()) {
             // Seed user.ltx from the chosen Vulkan preset on first launch
@@ -265,6 +541,11 @@ public class OgsrActivity extends SDLActivity {
             } catch (Exception e) {
                 AppLog.w("UserLtx", "Failed to write initial user.ltx: " + e.getMessage());
             }
+            return;
+        }
+
+        if (overrides.isEmpty()) {
+            AppLog.i("UserLtx", "Preserving existing in-game user.ltx (Auto-Tune / in-game settings kept)");
             return;
         }
 
@@ -319,11 +600,26 @@ public class OgsrActivity extends SDLActivity {
     protected void onResume() {
         super.onResume();
         hideSystemUI();
+        requestGameAudioFocus();
+        safeSetAudioPaused(false);
         if (mTouchOverlay != null) mTouchOverlay.reloadConfig();
     }
 
     @Override
+    protected void onPause() {
+        safeSetAudioPaused(true);
+        super.onPause();
+    }
+
+    @Override
     protected void onDestroy() {
+        sNativeReady = false;
+        abandonGameAudioFocus();
+        if (mNoisyReceiverRegistered) {
+            try { unregisterReceiver(mNoisyReceiver); } catch (Exception ignored) {}
+            mNoisyReceiverRegistered = false;
+        }
+        sInstance.clear();
         sEngineRunning = false;
         clearRunningStateFile(this);
         super.onDestroy();

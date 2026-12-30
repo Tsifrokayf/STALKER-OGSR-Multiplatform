@@ -1081,9 +1081,15 @@ int   ps_r_fsr_debug   = 0;      // FFX_FSR3UPSCALER_ENABLE_DEBUG_CHECKING (need
 #ifdef __ANDROID__
 int   ps_r_upscaler            = 6;      // Android default: Qualcomm SGSR v2 (Temporal)
 int   ps_r_fps_hud             = 2;      // Android detailed FPS & GPU pass HUD: 0=Off, 1=Compact, 2=Detailed
+int   ps_r_vk_prerotate        = 1;      // Android Vulkan hardware preTransform (0=IDENTITY, 1=ROTATE_90/270)
+int   ps_r_vk_frame_pacing     = 1;      // Android VK_GOOGLE_display_timing present pacing
+int   ps_r_thermal_guard       = 1;      // Android PowerManager thermal guard (SEVERE/CRITICAL protection)
 #else
 int   ps_r_upscaler            = 0;
 int   ps_r_fps_hud             = 0;
+int   ps_r_vk_prerotate        = 0;
+int   ps_r_vk_frame_pacing     = 0;
+int   ps_r_thermal_guard       = 0;
 #endif
 int   ps_r_upscaler_quality    = 2;      // 0=Fast, 1=Balanced, 2=High (Default), 3=Ultra
 float ps_r_upscaler_sharp      = 0.55f;
@@ -5159,6 +5165,9 @@ void xrRender_initconsole()
     CMD4(CCC_Integer, "r_frame_gen", &ps_r_frame_gen, 0, 4);               // 0=Off, 1=2x Fast, 2=2x OptFlow, 3=2x QCOM HW OF, 4=2x FSR3 Game-MV
     CMD4(CCC_Integer, "r_fg_hudfix", &ps_r_fg_hudfix, 0, 1);               // 1=OptiScaler OptiFG HUD-less (pure 3D FG + premultiplied UI overlay)
     CMD4(CCC_Integer, "r_fps_hud", &ps_r_fps_hud, 0, 2);                  // 0=Off, 1=Compact FPS bar, 2=Detailed FPS + GPU pass breakdown
+    CMD4(CCC_Integer, "r_vk_prerotate", &ps_r_vk_prerotate, 0, 1);        // Android Vulkan hardware preTransform (eliminates SUBOPTIMAL)
+    CMD4(CCC_Integer, "r_vk_frame_pacing", &ps_r_vk_frame_pacing, 0, 1);  // Android VK_GOOGLE_display_timing frame pacing
+    CMD4(CCC_Integer, "r_thermal_guard", &ps_r_thermal_guard, 0, 1);      // Android thermal throttle protection
     CMD1(CCC_AutoTune60, "r_autotune_60");                                // Hardware-measured 60 FPS GPU auto-tuner
     // HDR scene target format: 1 = B10G11R11 (32 bpp, half the colour bandwidth
     // of every world pass), 0 = R16G16B16A16_SFLOAT. Read ONCE at renderer init

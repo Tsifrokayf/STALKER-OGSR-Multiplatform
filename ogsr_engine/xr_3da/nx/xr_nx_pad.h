@@ -38,10 +38,14 @@ typedef struct xr_nx_pad_state
     int32_t touch_x[4], touch_y[4]; // in the 1280x720 panel space
     int32_t quit;             // 1 once Horizon asks the title to exit (HOME > Close, or the applet loop ended)
     int32_t pad_attached;     // 1 while a real pad is there (Android: a game controller; 0 on the Switch, unused)
+    float gyro_yaw;           // angular velocity rad/s (+yaw = look right)
+    float gyro_pitch;         // angular velocity rad/s (+pitch = look up)
+    uint8_t gyro_valid;       // 1 when gyro_yaw/gyro_pitch hold live readings this frame
 } xr_nx_pad_state;
 
 void xr_nx_pad_init(void);
 void xr_nx_pad_poll(xr_nx_pad_state* out);
+void xr_nx_pad_rumble(float low_amp, float high_amp, uint32_t duration_ms);
 
 #ifdef __cplusplus
 }

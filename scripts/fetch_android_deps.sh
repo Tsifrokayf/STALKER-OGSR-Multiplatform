@@ -69,4 +69,7 @@ clone_if_missing "https://github.com/libsdl-org/SDL.git" "release-2.30.11" \
 clone_if_missing "https://github.com/kcat/openal-soft.git" "1.24.3" \
     "$ANDROID_DEPS/openal-soft-1.24.3" "CMakeLists.txt"
 
+clone_if_missing "https://github.com/google/oboe.git" "1.9.3" \
+    "$ANDROID_DEPS/oboe-1.9.3" "CMakeLists.txt"
+
 echo "[deps] All Android dependencies ready."

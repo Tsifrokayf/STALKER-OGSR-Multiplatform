@@ -54,6 +54,10 @@ private:
     SDL_Window* m_window{};
     bool is_exclusive_mode{};
     bool m_text_input_active{};
+#ifdef __ANDROID__
+    bool m_android_mouse_seen{};
+    bool m_android_ptr_captured{};
+#endif
 
     uint8_t KBState[COUNT_KB_BUTTONS]{};
     BOOL mouseState[COUNT_MOUSE_BUTTONS]{};

@@ -19,11 +19,37 @@ class CVulkanSwapchain
 {
 public:
     VkSwapchainKHR           m_Swapchain  = VK_NULL_HANDLE;
-    std::vector<VkImage>     m_Images;
+    std::vector<VkImage>     m_Images;       // Logical landscape render targets (alias m_PhysicalImages when !m_UsePreRotate)
     std::vector<VkImageView> m_ImageViews;
     VkFormat                 m_Format     = VK_FORMAT_UNDEFINED;
     VkExtent2D               m_Extent     = {};
     u32                      m_ImageCount = 0;
+
+    // Android Hardware Pre-Rotation (VK_SURFACE_TRANSFORM_ROTATE_90/270_BIT_KHR):
+    // When active, the swapchain owns portrait physical images (m_PhysicalImages, m_PhysicalExtent)
+    // and m_Images holds logical landscape VMA targets rotated onto m_PhysicalImages right before Present.
+    bool                          m_UsePreRotate   = false;
+    VkSurfaceTransformFlagBitsKHR m_PreTransform   = VK_SURFACE_TRANSFORM_IDENTITY_BIT_KHR;
+    VkExtent2D                    m_PhysicalExtent = {};
+    std::vector<VkImage>          m_PhysicalImages;
+    std::vector<VkImageView>      m_PhysicalImageViews;
+    std::vector<VmaAllocation>    m_LogicalAllocs;
+
+    // Lazy pre-rotate fullscreen pipeline + per-image descriptors
+    std::mutex            m_PreRotMx;
+    VkSampler             m_PreRotSampler    = VK_NULL_HANDLE;
+    VkDescriptorSetLayout m_PreRotDescLayout = VK_NULL_HANDLE;
+    VkPipelineLayout      m_PreRotPipeLayout = VK_NULL_HANDLE;
+    VkShaderModule        m_PreRotFs         = VK_NULL_HANDLE;
+    VkPipeline            m_PreRotPipe       = VK_NULL_HANDLE;
+    VkDescriptorPool      m_PreRotPool       = VK_NULL_HANDLE;
+    std::vector<VkDescriptorSet> m_PreRotSets;
+
+    // Android VK_GOOGLE_display_timing hardware frame pacing state
+    u64 m_RefreshDurationNs    = 0;
+    u32 m_NextPresentId        = 1;
+    u64 m_LastActualPresentNs  = 0;
+    u64 m_LastTargetPresentNs  = 0;
 
     // Per-swapchain-image "render finished" semaphores (signaled by the frame's
     // queue submit, waited by vkQueuePresentKHR). MUST be indexed by the acquired
@@ -71,6 +97,18 @@ public:
     u32 AcquireNextImage(VkSemaphore semaphore, VkFence fence = VK_NULL_HANDLE);
     void Present(VkSemaphore waitSemaphore, u32 imageIndex);
 
+    // Pre-rotation: copies & rotates logical landscape m_Images[imageIndex] onto m_PhysicalImages[imageIndex]
+    // and leaves m_PhysicalImages[imageIndex] in PRESENT_SRC_KHR. No-op when !m_UsePreRotate.
+    bool IsPreRotated() const { return m_UsePreRotate; }
+    void BlitPreRotateToPhysical(VkCommandBuffer cmd, u32 imageIndex,
+                                 VkImageLayout srcCurrentLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+                                 bool trackFrameGraph = true);
+
+#ifdef VK_GOOGLE_display_timing
+    // Populates VkPresentTimesInfoGOOGLE for smooth hardware VSYNC pacing when supported & enabled.
+    bool PreparePresentTiming(VkPresentTimeGOOGLE& outTime, VkPresentTimesInfoGOOGLE& outInfo, u64 overrideIntervalNs = 0);
+#endif
+
     bool ShouldRender() const { return !m_IsMinimized && m_Swapchain != VK_NULL_HANDLE; }
 
     // The settings the present mode was chosen from (rs_v_sync, r_fps_lock off). They are
@@ -94,6 +132,8 @@ private:
     // Depth buffer
     void CreateDepthResources();
     void DestroyDepthResources();
+    void DestroyPreRotateResources(bool destroyPipeline);
+    bool EnsurePreRotatePipeline();
     VkFormat FindDepthFormat();
     VkFormat FindSupportedFormat(const std::vector<VkFormat>& candidates, VkImageTiling tiling, VkFormatFeatureFlags features);
 };

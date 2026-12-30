@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.ogsr.online"
-    android:versionCode="130"
-    android:versionName="2.0-android-alpha30-Tsifrokayf"
+    android:versionCode="131"
+    android:versionName="2.0-android-alpha31-Tsifrokayf"
     android:installLocation="auto">
 
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="34" />

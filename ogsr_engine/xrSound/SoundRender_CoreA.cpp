@@ -4,6 +4,46 @@
 #include "SoundRender_TargetA.h"
 
 #include <efx.h>
+#include <mutex>
+#ifdef __ANDROID__
+#include <jni.h>
+#endif
+
+namespace
+{
+std::mutex s_al_pause_mtx;
+ALCdevice* s_al_active_device = nullptr;
+bool s_al_device_paused = false;
+} // namespace
+
+extern "C" void xr_sound_device_pause(int pause)
+{
+    std::lock_guard<std::mutex> lock(s_al_pause_mtx);
+    ALCdevice* dev = s_al_active_device;
+    if (!dev)
+        return;
+    const bool want = (pause != 0);
+    if (want == s_al_device_paused)
+        return;
+    if (!alcIsExtensionPresent(dev, "ALC_SOFT_pause_device"))
+        return;
+    typedef void(ALC_APIENTRY * alcDevicePauseSOFT_t)(ALCdevice*);
+    auto fn = reinterpret_cast<alcDevicePauseSOFT_t>(
+        alcGetProcAddress(dev, want ? "alcDevicePauseSOFT" : "alcDeviceResumeSOFT"));
+    if (fn)
+    {
+        fn(dev);
+        s_al_device_paused = want;
+        Msg("* [SOUND] OpenAL hardware device %s", want ? "paused (background/audiofocus)" : "resumed");
+    }
+}
+
+#ifdef __ANDROID__
+extern "C" JNIEXPORT void JNICALL Java_com_ogsr_online_OgsrActivity_nativeSetAudioPaused(JNIEnv*, jclass, jboolean paused)
+{
+    xr_sound_device_pause(paused ? 1 : 0);
+}
+#endif
 
 CSoundRender_CoreA::CSoundRender_CoreA()
 {
@@ -216,6 +256,12 @@ bool CSoundRender_CoreA::init_context(const ALDeviceDesc& deviceDesc)
     // clear errors
     alGetError();
 
+    {
+        std::lock_guard<std::mutex> lock(s_al_pause_mtx);
+        s_al_active_device = pDevice;
+        s_al_device_paused = false;
+    }
+
     Msg("~[%s] OpenAL version: %s", __FUNCTION__, alGetString(AL_VERSION));
 
     // ⭐Asked for is not the same as got: OpenAL refuses HRTF on multichannel
@@ -395,6 +441,12 @@ void CSoundRender_CoreA::set_master_volume(float f)
 
 void CSoundRender_CoreA::release_context()
 {
+    {
+        std::lock_guard<std::mutex> lock(s_al_pause_mtx);
+        s_al_active_device = nullptr;
+        s_al_device_paused = false;
+    }
+
     if (bEFX)
         release_efx_objects();
 

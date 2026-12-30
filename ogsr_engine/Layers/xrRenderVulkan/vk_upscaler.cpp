@@ -1057,11 +1057,15 @@ void ExecutePacedRealPresent(u32 slot, VkImageView realView, VkImageView hudView
              useHudComp ? s_pipeHudComposite : s_pipePassthrough,
              s_pipeLayout, s_pacerSet[slot], &pc);
 
-    VK::ImageBarrier(cmd, dstImg,
-                     VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-                     VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
-                     VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
-                     VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, 0);
+    if (Swapchain.IsPreRotated()) {
+        Swapchain.BlitPreRotateToPhysical(cmd, fgIdx, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, false);
+    } else {
+        VK::ImageBarrier(cmd, dstImg,
+                         VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
+                         VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT,
+                         VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT,
+                         VK_PIPELINE_STAGE_2_BOTTOM_OF_PIPE_BIT, 0);
+    }
 
     if (vkEndCommandBuffer(cmd) != VK_SUCCESS) {
         s_fgDropSub.fetch_add(1, std::memory_order_relaxed);
@@ -1104,10 +1108,17 @@ void ExecutePacedRealPresent(u32 slot, VkImageView realView, VkImageView hudView
             pi.swapchainCount     = 1;
             pi.pSwapchains        = &Swapchain.m_Swapchain;
             pi.pImageIndices      = &fgIdx;
+#ifdef VK_GOOGLE_display_timing
+            VkPresentTimeGOOGLE      pt{};
+            VkPresentTimesInfoGOOGLE pti{};
+            if (Swapchain.PreparePresentTiming(pt, pti, Swapchain.m_RefreshDurationNs))
+                pi.pNext = &pti;
+#endif
 
             std::lock_guard<std::mutex> qLk(qMx);
             preRes = vkQueuePresentKHR(fgQ, &pi);
-            if (preRes == VK_ERROR_SURFACE_LOST_KHR || preRes == VK_ERROR_OUT_OF_DATE_KHR)
+            if (preRes == VK_ERROR_SURFACE_LOST_KHR || preRes == VK_ERROR_OUT_OF_DATE_KHR
+                || (preRes == VK_SUBOPTIMAL_KHR && Swapchain.IsPreRotated()))
                 Swapchain.MarkNeedsRecreate(preRes == VK_ERROR_SURFACE_LOST_KHR);
         }
     } else {
@@ -2704,3 +2715,18 @@ u64  ConsumeFgExtraFrames() { return s_fgExtraFrames.exchange(0, std::memory_ord
 
 } // namespace Upscaler
 } // namespace VK
+
+// Hardware upscaler / FrameGen capability bitmask for RmlUi Settings badges (Android / Switch / Linux / macOS):
+//   bit 0 (1): VK_KHR_cooperative_matrix FP16 Tensor Cores (AI Tensor SR)
+//   bit 1 (2): VK_QCOM_image_processing HW Polyphase SR
+//   bit 2 (4): VK_NV_optical_flow HW Optical Flow (Qualcomm HW OF)
+//   bit 3 (8): shaderFloat16 fast CNN path
+extern "C" unsigned xr_vk_upscaler_caps(void)
+{
+    unsigned caps = 0u;
+    if (VK::Upscaler::CoopMatrixActive())     caps |= 1u;
+    if (VK::Upscaler::QcomHwReady())          caps |= 2u;
+    if (VK::Upscaler::QcomOpticalFlowReady()) caps |= 4u;
+    if (VK::Upscaler::Fp16Active())           caps |= 8u;
+    return caps;
+}

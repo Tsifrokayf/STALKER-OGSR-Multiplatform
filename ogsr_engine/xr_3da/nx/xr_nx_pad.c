@@ -30,6 +30,42 @@ void xr_nx_exit_process(void)
 
 static PadState g_pad;
 static int g_inited;
+static HidVibrationDeviceHandle g_vib_handheld[2];
+static HidVibrationDeviceHandle g_vib_no1[2];
+static int g_vib_handheld_ok;
+static int g_vib_no1_ok;
+static u64 g_vib_until_tick;
+static HidSixAxisSensorHandle g_sixaxis_handheld;
+static HidSixAxisSensorHandle g_sixaxis_fullkey;
+static HidSixAxisSensorHandle g_sixaxis_joydual[2];
+static int g_sixaxis_handheld_ok;
+static int g_sixaxis_fullkey_ok;
+static int g_sixaxis_joydual_ok;
+
+static void nx_init_haptics_and_gyro(void)
+{
+    if (R_SUCCEEDED(hidInitializeVibrationDevices(g_vib_handheld, 2, HidNpadIdType_Handheld, HidNpadStyleTag_NpadHandheld)))
+        g_vib_handheld_ok = 1;
+    if (R_SUCCEEDED(hidInitializeVibrationDevices(g_vib_no1, 2, HidNpadIdType_No1, HidNpadStyleTag_NpadFullKey | HidNpadStyleTag_NpadJoyDual)))
+        g_vib_no1_ok = 1;
+
+    if (R_SUCCEEDED(hidGetSixAxisSensorHandles(&g_sixaxis_handheld, 1, HidNpadIdType_Handheld, HidNpadStyleTag_NpadHandheld)))
+    {
+        hidStartSixAxisSensor(g_sixaxis_handheld);
+        g_sixaxis_handheld_ok = 1;
+    }
+    if (R_SUCCEEDED(hidGetSixAxisSensorHandles(&g_sixaxis_fullkey, 1, HidNpadIdType_No1, HidNpadStyleTag_NpadFullKey)))
+    {
+        hidStartSixAxisSensor(g_sixaxis_fullkey);
+        g_sixaxis_fullkey_ok = 1;
+    }
+    if (R_SUCCEEDED(hidGetSixAxisSensorHandles(g_sixaxis_joydual, 2, HidNpadIdType_No1, HidNpadStyleTag_NpadJoyDual)))
+    {
+        hidStartSixAxisSensor(g_sixaxis_joydual[0]);
+        hidStartSixAxisSensor(g_sixaxis_joydual[1]);
+        g_sixaxis_joydual_ok = 1;
+    }
+}
 
 void xr_nx_pad_init(void)
 {
@@ -40,7 +76,38 @@ void xr_nx_pad_init(void)
     padConfigureInput(8, HidNpadStyleSet_NpadStandard);
     padInitializeAny(&g_pad);
     hidInitializeTouchScreen();
+    nx_init_haptics_and_gyro();
     g_inited = 1;
+}
+
+void xr_nx_pad_rumble(float low_amp, float high_amp, uint32_t duration_ms)
+{
+    if (!g_inited)
+        return;
+    if (low_amp < 0.f) low_amp = 0.f;
+    if (low_amp > 1.f) low_amp = 1.f;
+    if (high_amp < 0.f) high_amp = 0.f;
+    if (high_amp > 1.f) high_amp = 1.f;
+    if (duration_ms > 2000u) duration_ms = 2000u;
+
+    HidVibrationValue vals[2];
+    memset(vals, 0, sizeof(vals));
+    vals[0].amp_low   = low_amp;
+    vals[0].freq_low  = 160.0f;
+    vals[0].amp_high  = high_amp;
+    vals[0].freq_high = 320.0f;
+    vals[1] = vals[0];
+
+    const int handheld = (appletGetOperationMode() == AppletOperationMode_Handheld);
+    if (handheld && g_vib_handheld_ok)
+        hidSendVibrationValues(g_vib_handheld, vals, 2);
+    if (g_vib_no1_ok)
+        hidSendVibrationValues(g_vib_no1, vals, 2);
+
+    if (duration_ms > 0 && (low_amp > 0.f || high_amp > 0.f))
+        g_vib_until_tick = armGetSystemTick() + armNsToTicks((u64)duration_ms * 1000000ULL);
+    else
+        g_vib_until_tick = 0;
 }
 
 static uint32_t map_buttons(uint64_t k)
@@ -95,6 +162,36 @@ void xr_nx_pad_poll(xr_nx_pad_state* out)
             out->touch_id[i] = touch.touches[i].finger_id;
             out->touch_x[i] = (int32_t)touch.touches[i].x;
             out->touch_y[i] = (int32_t)touch.touches[i].y;
+        }
+    }
+
+    /* Stop HD Rumble cleanly once duration_ms expires. */
+    if (g_vib_until_tick && armGetSystemTick() >= g_vib_until_tick) {
+        HidVibrationValue zero[2];
+        memset(zero, 0, sizeof(zero));
+        if (g_vib_handheld_ok) hidSendVibrationValues(g_vib_handheld, zero, 2);
+        if (g_vib_no1_ok)      hidSendVibrationValues(g_vib_no1, zero, 2);
+        g_vib_until_tick = 0;
+    }
+
+    /* SixAxis Gyro Aim: read active sensor (handheld vs Pro/Joy-Con). libnx angular_velocity is in rev/s. */
+    {
+        HidSixAxisSensorState st;
+        memset(&st, 0, sizeof(st));
+        int got = 0;
+        const int handheld = (appletGetOperationMode() == AppletOperationMode_Handheld);
+        if (handheld && g_sixaxis_handheld_ok)
+            got = (hidGetSixAxisSensorStates(g_sixaxis_handheld, &st, 1) > 0);
+        if (!got && g_sixaxis_fullkey_ok)
+            got = (hidGetSixAxisSensorStates(g_sixaxis_fullkey, &st, 1) > 0);
+        if (!got && g_sixaxis_joydual_ok)
+            got = (hidGetSixAxisSensorStates(g_sixaxis_joydual[1], &st, 1) > 0)
+               || (hidGetSixAxisSensorStates(g_sixaxis_joydual[0], &st, 1) > 0);
+        if (got) {
+            const float kRevToRad = 6.2831853f;
+            out->gyro_yaw   = -st.angular_velocity.y * kRevToRad;
+            out->gyro_pitch = -st.angular_velocity.x * kRevToRad;
+            out->gyro_valid = 1;
         }
     }
 }

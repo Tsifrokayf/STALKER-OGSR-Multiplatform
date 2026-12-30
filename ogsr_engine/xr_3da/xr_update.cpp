@@ -36,20 +36,18 @@ namespace XrUpdate
 namespace
 {
 // ----------------------------------------------------------------- config ----
-// The releases of the engine's public repository (OGSR-2, 13-10). ⚠Its NEWEST release must carry the three manifests:
-// a release without them (a plain CI build of the engine) silences every player's check until the next one that has
-// them -- make_release.py copies the other platforms' manifests into each release for that reason.
-// _update/channel.txt (one line: a URL ending in .../download) points a test install somewhere else -- a beta
-// repository, or http://<pc>:8000 serving a folder.
-constexpr const char* kDefaultChannel = "https://github.com/babasha/OGSR-2/releases/latest/download";
+// The releases of the engine's repository (Tsifrokayf/STALKER-OGSR-Multiplatform). Its NEWEST release carries the
+// platform manifests (android / nx / pc). _update/channel.txt (one line: a URL ending in .../download) can override
+// this for local or beta testing.
+constexpr const char* kDefaultChannel = "https://github.com/Tsifrokayf/STALKER-OGSR-Multiplatform/releases/latest/download";
 
 // The Ed25519 key the manifests are signed with (_tools/update/make_release.py keygen; the private half is on the
 // release machine only). A manifest this key did not sign is never acted on.
 const uint8_t kPublicKey[32] = {
-    0xba, 0xb2, 0x42, 0x51, 0xe1, 0x81, 0xa8, 0x17,
-    0xa3, 0x6f, 0xf0, 0xe1, 0x53, 0x08, 0xda, 0xfa,
-    0x6b, 0xa8, 0x8d, 0x46, 0x64, 0xa4, 0x66, 0x95,
-    0x5c, 0xcb, 0x46, 0xbd, 0xa8, 0x93, 0x10, 0x58,
+    0x9f, 0x0e, 0x41, 0x80, 0xf6, 0x43, 0x79, 0xa9,
+    0xba, 0x6e, 0xcf, 0xf9, 0x87, 0x82, 0x73, 0x76,
+    0xbe, 0x5c, 0xe6, 0x05, 0x86, 0xe4, 0xe1, 0xcc,
+    0x1d, 0x4e, 0x5a, 0x5c, 0xff, 0xdd, 0x67, 0x56,
 };
 
 #if defined(__SWITCH__)
